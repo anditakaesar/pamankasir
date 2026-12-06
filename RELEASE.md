@@ -2,6 +2,15 @@
 
 ---
 
+## v1.3.0 (2026-12-06)
+
+### What's New
+- **Sales Menu Readability & List View**:
+  - Updated 2-column grid cards (`ProductCard`) to display up to 2 lines for menu names (`minLines = 2`, `maxLines = 2`).
+  - Added a persisted **Grid / List view toggle** next to the Sales search bar, with a compact full-width `ProductListRow` layout for scanning long menu names at a glance.
+
+---
+
 ## v1.2.0 (2026-12-06)
 
 ### What's New

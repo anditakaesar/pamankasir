@@ -1,5 +1,6 @@
 package com.anditakaesar.pamankasir.ui.sales
 
+import android.content.Context
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -18,9 +19,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -86,6 +90,13 @@ fun SalesScreen(
     onClearCart: () -> Unit = {},
     onOrderDetailClick: () -> Unit = {},
 ) {
+    val context = LocalContext.current
+    val salesPrefs = remember(context) {
+        context.getSharedPreferences("paman_kasir_sales_prefs", Context.MODE_PRIVATE)
+    }
+    var isGridView by remember {
+        mutableStateOf(salesPrefs.getBoolean("is_grid_view", true))
+    }
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategoryId by remember { mutableStateOf<Long?>(null) }
     var variantSheetMenu by remember { mutableStateOf<MenuWithVariants?>(null) }
@@ -147,11 +158,43 @@ fun SalesScreen(
                 .padding(horizontal = 16.dp),
         ) {
             Spacer(modifier = Modifier.height(12.dp))
-            PamanKasirSearchBar(
-                query = searchQuery,
-                onQueryChange = { searchQuery = it },
-                placeholder = "Search active menu...",
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Box(modifier = Modifier.weight(1f)) {
+                    PamanKasirSearchBar(
+                        query = searchQuery,
+                        onQueryChange = { searchQuery = it },
+                        placeholder = "Search active menu...",
+                    )
+                }
+                Surface(
+                    color = SurfaceWhite,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, OutlineBorder),
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable {
+                            val next = !isGridView
+                            isGridView = next
+                            salesPrefs.edit().putBoolean("is_grid_view", next).apply()
+                        },
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = painterResource(
+                                if (isGridView) R.drawable.ic_view_list else R.drawable.ic_grid_view,
+                            ),
+                            contentDescription = if (isGridView) "Switch to list view" else "Switch to grid view",
+                            tint = TextPrimary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
             Spacer(modifier = Modifier.height(12.dp))
             Row(
                 modifier = Modifier
@@ -173,34 +216,55 @@ fun SalesScreen(
                 }
             }
             Spacer(modifier = Modifier.height(12.dp))
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
-                modifier = Modifier.fillMaxSize(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(bottom = 16.dp),
-            ) {
-                items(activeMenus, key = { it.id }) { menu ->
-                    val qty = cartQtyByMenuId[menu.id] ?: 0
-                    ProductCard(
-                        menu = menu,
-                        quantity = qty,
-                        onCardClick = {
+            if (isGridView) {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(2),
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(bottom = 16.dp),
+                ) {
+                    items(activeMenus, key = { it.id }) { menu ->
+                        val qty = cartQtyByMenuId[menu.id] ?: 0
+                        val onAddOrSelect = {
                             if (menu.variantGroups.isNotEmpty()) {
                                 variantSheetMenu = menu
                             } else {
                                 onAddMenuToCart(menu, emptyList(), 1, null)
                             }
-                        },
-                        onIncrement = {
+                        }
+                        ProductCard(
+                            menu = menu,
+                            quantity = qty,
+                            onCardClick = onAddOrSelect,
+                            onIncrement = onAddOrSelect,
+                            onDecrement = { onDecrementMenu(menu.id) },
+                        )
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(bottom = 16.dp),
+                ) {
+                    items(activeMenus, key = { it.id }) { menu ->
+                        val qty = cartQtyByMenuId[menu.id] ?: 0
+                        val onAddOrSelect = {
                             if (menu.variantGroups.isNotEmpty()) {
                                 variantSheetMenu = menu
                             } else {
                                 onAddMenuToCart(menu, emptyList(), 1, null)
                             }
-                        },
-                        onDecrement = { onDecrementMenu(menu.id) },
-                    )
+                        }
+                        ProductListRow(
+                            menu = menu,
+                            quantity = qty,
+                            onRowClick = onAddOrSelect,
+                            onIncrement = onAddOrSelect,
+                            onDecrement = { onDecrementMenu(menu.id) },
+                        )
+                    }
                 }
             }
         }
@@ -385,7 +449,9 @@ private fun ProductCard(
                 color = TextPrimary,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
+                minLines = 2,
+                maxLines = 2,
+                lineHeight = 18.sp,
                 overflow = TextOverflow.Ellipsis,
             )
 
@@ -419,6 +485,117 @@ private fun ProductCard(
                         onClick = onIncrement,
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProductListRow(
+    menu: MenuWithVariants,
+    quantity: Int,
+    onRowClick: () -> Unit,
+    onIncrement: () -> Unit,
+    onDecrement: () -> Unit,
+) {
+    val thumbStyle = categoryThumbStyle(menu.categoryName)
+    val isInCart = quantity > 0
+    val borderColor = if (isInCart) PrimaryTeal else OutlineBorder
+    val borderWidth = if (isInCart) 1.5.dp else 1.dp
+
+    Surface(
+        color = SurfaceWhite,
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(borderWidth, borderColor),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onRowClick),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(thumbStyle.backgroundColor),
+                contentAlignment = Alignment.Center,
+            ) {
+                LocalMenuImage(
+                    imagePath = menu.imageUri,
+                    contentDescription = menu.name,
+                    modifier = Modifier.matchParentSize(),
+                ) {
+                    Icon(
+                        painter = painterResource(thumbStyle.iconRes),
+                        contentDescription = null,
+                        tint = thumbStyle.accentColor,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+            }
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = menu.name,
+                    color = TextPrimary,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    lineHeight = 18.sp,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(modifier = Modifier.height(3.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = formatRupiah(menu.priceIdr),
+                        color = PrimaryTeal,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    if (menu.variantGroups.isNotEmpty()) {
+                        Text(
+                            text = "• Options",
+                            color = TextSecondary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
+                }
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                if (isInCart) {
+                    QtyIconButton(
+                        iconRes = R.drawable.ic_remove,
+                        contentDescription = "Decrease ${menu.name}",
+                        backgroundColor = SurfaceVariantLight,
+                        onClick = onDecrement,
+                    )
+                    Text(
+                        text = quantity.toString(),
+                        color = PrimaryTeal,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+                QtyIconButton(
+                    iconRes = R.drawable.ic_add,
+                    contentDescription = "Increase ${menu.name}",
+                    backgroundColor = if (isInCart) PrimaryContainerMint else SurfaceVariantLight,
+                    onClick = onIncrement,
+                )
             }
         }
     }
