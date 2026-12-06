@@ -1,0 +1,226 @@
+package com.anditakaesar.pamankasir
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import com.anditakaesar.pamankasir.data.db.PamanKasirDbHelper
+import com.anditakaesar.pamankasir.data.model.MenuWithVariants
+import com.anditakaesar.pamankasir.data.model.VariantGroupWithOptions
+import com.anditakaesar.pamankasir.data.printer.BluetoothPrinterManager
+import com.anditakaesar.pamankasir.data.repository.PosRepository
+import com.anditakaesar.pamankasir.ui.components.PosBottomDestination
+import com.anditakaesar.pamankasir.ui.menu.EditMenuItemScreen
+import com.anditakaesar.pamankasir.ui.menu.EditMenuScreen
+import com.anditakaesar.pamankasir.ui.menu.EditVariantScreen
+import com.anditakaesar.pamankasir.ui.menu.VariantsScreen
+import com.anditakaesar.pamankasir.ui.more.MoreScreen
+import com.anditakaesar.pamankasir.ui.more.PrinterSettingsScreen
+import com.anditakaesar.pamankasir.ui.more.StoreDetailScreen
+import com.anditakaesar.pamankasir.ui.order.OrderDetailScreen
+import com.anditakaesar.pamankasir.ui.order.PaymentScreen
+import com.anditakaesar.pamankasir.ui.orders.OrdersScreen
+import com.anditakaesar.pamankasir.ui.sales.SalesScreen
+import com.anditakaesar.pamankasir.ui.state.PosAppState
+import com.anditakaesar.pamankasir.ui.theme.PamanKasirTheme
+
+private enum class AppRoute {
+    SALES,
+    ORDER_DETAIL,
+    PAYMENT,
+    ORDERS,
+    EDIT_MENU,
+    EDIT_MENU_ITEM,
+    VARIANTS,
+    EDIT_VARIANT,
+    MORE,
+    STORE_DETAIL,
+    PRINTER_SETTINGS,
+}
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            PamanKasirTheme {
+                PamanKasirApp()
+            }
+        }
+    }
+}
+
+@Composable
+private fun PamanKasirApp() {
+    val context = LocalContext.current.applicationContext
+    val scope = rememberCoroutineScope()
+    val printerManager = remember { BluetoothPrinterManager(context) }
+    val appState = remember {
+        val dbHelper = PamanKasirDbHelper(context)
+        val repository = PosRepository(dbHelper)
+        PosAppState(repository, scope)
+    }
+
+    val store by appState.store.collectAsState()
+    val categories by appState.categories.collectAsState()
+    val menus by appState.menus.collectAsState()
+    val variantGroups by appState.variantGroups.collectAsState()
+    val draftOrder by appState.draftOrder.collectAsState()
+    val paidOrders by appState.paidOrders.collectAsState()
+
+    val backStack = remember { mutableStateListOf(AppRoute.SALES) }
+    val currentRoute = backStack.last()
+
+    var editingMenu by remember { mutableStateOf<MenuWithVariants?>(null) }
+    var editingVariantGroup by remember { mutableStateOf<VariantGroupWithOptions?>(null) }
+    var pendingReceiptOrderId by remember { mutableStateOf<Long?>(null) }
+
+    fun navigateToTab(destination: PosBottomDestination) {
+        val target = when (destination) {
+            PosBottomDestination.SALES -> AppRoute.SALES
+            PosBottomDestination.ORDERS -> AppRoute.ORDERS
+            PosBottomDestination.EDIT_MENU -> AppRoute.EDIT_MENU
+            PosBottomDestination.MORE -> AppRoute.MORE
+        }
+        backStack.clear()
+        backStack.add(target)
+    }
+
+    fun push(route: AppRoute) {
+        backStack.add(route)
+    }
+
+    fun pop() {
+        if (backStack.size > 1) {
+            backStack.removeAt(backStack.lastIndex)
+        }
+    }
+
+    BackHandler(enabled = backStack.size > 1) {
+        pop()
+    }
+
+    when (currentRoute) {
+        AppRoute.SALES -> SalesScreen(
+            storeName = store?.name ?: "Kopi & Co.",
+            categories = categories,
+            menus = menus,
+            draftOrder = draftOrder,
+            onSelectTab = ::navigateToTab,
+            onAddMenuToCart = appState::addMenuToCart,
+            onDecrementMenu = appState::decrementMenuInCart,
+            onClearCart = appState::clearCart,
+            onOrderDetailClick = { push(AppRoute.ORDER_DETAIL) },
+        )
+        AppRoute.ORDER_DETAIL -> OrderDetailScreen(
+            draftOrder = draftOrder,
+            onBackClick = ::pop,
+            onUpdateItemQuantity = appState::updateOrderItemQuantity,
+            onClearCart = appState::clearCart,
+            onUpdateMeta = appState::updateDraftOrderMeta,
+            onProceedToPaymentClick = { push(AppRoute.PAYMENT) },
+        )
+        AppRoute.PAYMENT -> PaymentScreen(
+            draftOrder = draftOrder,
+            onBackClick = ::pop,
+            onConfirmPaymentClick = { method, cashReceived ->
+                appState.completePayment(method, cashReceived) { completedOrderId ->
+                    pendingReceiptOrderId = completedOrderId
+                    backStack.clear()
+                    backStack.add(AppRoute.ORDERS)
+                }
+            },
+        )
+        AppRoute.ORDERS -> OrdersScreen(
+            orders = paidOrders,
+            initialReceiptOrderId = pendingReceiptOrderId,
+            onConsumeInitialReceipt = { pendingReceiptOrderId = null },
+            onLoadReceiptData = appState::loadReceiptData,
+            onPrintReceipt = printerManager::printReceipt,
+            onSelectTab = ::navigateToTab,
+        )
+        AppRoute.EDIT_MENU -> EditMenuScreen(
+            categories = categories,
+            menus = menus,
+            onSelectTab = ::navigateToTab,
+            onToggleMenuActive = appState::setMenuActive,
+            onVariantsClick = { push(AppRoute.VARIANTS) },
+            onAddItemClick = {
+                editingMenu = null
+                push(AppRoute.EDIT_MENU_ITEM)
+            },
+            onEditItemClick = { menu ->
+                editingMenu = menu
+                push(AppRoute.EDIT_MENU_ITEM)
+            },
+        )
+        AppRoute.EDIT_MENU_ITEM -> EditMenuItemScreen(
+            existingMenu = editingMenu,
+            categories = categories,
+            allVariantGroups = variantGroups,
+            onBackClick = ::pop,
+            onManageVariantsClick = { push(AppRoute.VARIANTS) },
+            onDeleteClick = { menuId ->
+                appState.deleteMenu(menuId) { pop() }
+            },
+            onSaveClick = { menuId, name, priceIdr, categoryId, imageUri, isActive, variantGroupIds ->
+                appState.saveMenu(menuId, name, priceIdr, categoryId, imageUri, isActive, variantGroupIds) {
+                    pop()
+                }
+            },
+        )
+        AppRoute.VARIANTS -> VariantsScreen(
+            variantGroups = variantGroups,
+            onBackClick = ::pop,
+            onAddVariantClick = {
+                editingVariantGroup = null
+                push(AppRoute.EDIT_VARIANT)
+            },
+            onEditVariantClick = { group ->
+                editingVariantGroup = group
+                push(AppRoute.EDIT_VARIANT)
+            },
+        )
+        AppRoute.EDIT_VARIANT -> EditVariantScreen(
+            existingGroup = editingVariantGroup,
+            onBackClick = ::pop,
+            onDeleteClick = { groupId ->
+                appState.deleteVariantGroup(groupId) { pop() }
+            },
+            onSaveClick = { groupId, name, options ->
+                appState.saveVariantGroup(groupId, name, options) { pop() }
+            },
+        )
+        AppRoute.MORE -> MoreScreen(
+            store = store,
+            variantGroupCount = variantGroups.size,
+            savedPrinterName = printerManager.getSavedPrinter()?.name,
+            onSelectTab = ::navigateToTab,
+            onStoreDetailClick = { push(AppRoute.STORE_DETAIL) },
+            onMenuVariantsClick = { push(AppRoute.VARIANTS) },
+            onPrinterSettingsClick = { push(AppRoute.PRINTER_SETTINGS) },
+        )
+        AppRoute.STORE_DETAIL -> StoreDetailScreen(
+            store = store,
+            onBackClick = ::pop,
+            onSaveClick = { name, address, phone ->
+                appState.updateStore(name, address, phone) { pop() }
+            },
+        )
+        AppRoute.PRINTER_SETTINGS -> PrinterSettingsScreen(
+            storeName = store?.name ?: "Kopi & Co.",
+            printerManager = printerManager,
+            onBackClick = ::pop,
+        )
+    }
+}

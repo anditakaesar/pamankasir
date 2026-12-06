@@ -1,0 +1,125 @@
+package com.anditakaesar.pamankasir.data.model
+
+enum class DbOrderType(val dbValue: String, val label: String) {
+    DINE_IN("dine_in", "Dine In"),
+    TAKEAWAY("takeaway", "Takeaway");
+
+    companion object {
+        fun fromDb(value: String): DbOrderType =
+            entries.firstOrNull { it.dbValue == value } ?: DINE_IN
+    }
+}
+
+enum class DbOrderStatus(val dbValue: String) {
+    DRAFT("draft"),
+    PAID("paid"),
+    CANCELLED("cancelled");
+
+    companion object {
+        fun fromDb(value: String): DbOrderStatus =
+            entries.firstOrNull { it.dbValue == value } ?: DRAFT
+    }
+}
+
+enum class DbPaymentMethod(val dbValue: String, val label: String) {
+    CASH("cash", "Cash"),
+    QRIS("qris", "QRIS"),
+    CARD("card", "Card");
+
+    companion object {
+        fun fromDb(value: String): DbPaymentMethod =
+            entries.firstOrNull { it.dbValue == value } ?: CASH
+    }
+}
+
+data class StoreEntity(
+    val id: Long,
+    val name: String,
+    val address: String,
+    val phone: String,
+    val currencyCode: String,
+    val taxRateBps: Int,
+)
+
+data class CategoryEntity(
+    val id: Long,
+    val storeId: Long,
+    val name: String,
+    val sortOrder: Int,
+)
+
+data class VariantOptionEntity(
+    val id: Long,
+    val variantGroupId: Long,
+    val name: String,
+    val additionalPriceIdr: Int,
+    val sortOrder: Int,
+)
+
+data class VariantGroupWithOptions(
+    val id: Long,
+    val storeId: Long,
+    val name: String,
+    val isRequired: Boolean,
+    val allowMultiple: Boolean,
+    val options: List<VariantOptionEntity>,
+    val attachedMenuCount: Int = 0,
+)
+
+data class MenuWithVariants(
+    val id: Long,
+    val storeId: Long,
+    val categoryId: Long?,
+    val categoryName: String,
+    val name: String,
+    val priceIdr: Int,
+    val imageUri: String?,
+    val isActive: Boolean,
+    val variantGroups: List<VariantGroupWithOptions>,
+)
+
+data class OrderItemEntity(
+    val id: Long,
+    val orderId: Long,
+    val menuId: Long?,
+    val categoryName: String,
+    val menuNameSnapshot: String,
+    val variantSummary: String?,
+    val variantSignature: String,
+    val unitPriceIdr: Int,
+    val quantity: Int,
+    val lineTotalIdr: Int,
+)
+
+data class OrderEntity(
+    val id: Long,
+    val storeId: Long,
+    val orderNumber: String,
+    val type: DbOrderType,
+    val customerName: String?,
+    val note: String?,
+    val subtotalIdr: Int,
+    val taxIdr: Int,
+    val totalIdr: Int,
+    val status: DbOrderStatus,
+    val createdAt: String,
+)
+
+data class DraftOrderWithItems(
+    val order: OrderEntity,
+    val items: List<OrderItemEntity>,
+) {
+    val totalItemCount: Int
+        get() = items.sumOf { it.quantity }
+}
+
+data class OrderHistorySummary(
+    val orderId: Long,
+    val orderNumber: String,
+    val customerName: String,
+    val type: DbOrderType,
+    val paymentMethod: DbPaymentMethod,
+    val itemCount: Int,
+    val totalIdr: Int,
+    val paidAt: String,
+)
