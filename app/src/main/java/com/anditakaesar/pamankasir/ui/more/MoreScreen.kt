@@ -31,9 +31,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.anditakaesar.pamankasir.BuildConfig
 import com.anditakaesar.pamankasir.R
 import com.anditakaesar.pamankasir.data.model.StoreEntity
 import com.anditakaesar.pamankasir.ui.components.PamanKasirBottomBar
@@ -47,6 +49,7 @@ import com.anditakaesar.pamankasir.ui.theme.SecondaryContainerMint
 import com.anditakaesar.pamankasir.ui.theme.SurfaceBackground
 import com.anditakaesar.pamankasir.ui.theme.SurfaceVariantLight
 import com.anditakaesar.pamankasir.ui.theme.SurfaceWhite
+import com.anditakaesar.pamankasir.ui.theme.TextMuted
 import com.anditakaesar.pamankasir.ui.theme.TextPrimary
 import com.anditakaesar.pamankasir.ui.theme.TextSecondary
 
@@ -141,6 +144,15 @@ fun MoreScreen(
                 iconBg = SurfaceVariantLight,
                 iconTint = TextPrimary,
                 onClick = onCurrencyTaxClick,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "Paman Kasir v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\nBuilt ${BuildConfig.BUILD_TIME}",
+                color = TextMuted,
+                fontSize = 11.sp,
+                lineHeight = 16.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }

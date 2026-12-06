@@ -1,7 +1,15 @@
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 }
+
+val appVersionCode = 1
+val appVersionName = "1.0.0"
+val buildTimestamp: String = LocalDateTime.now()
+    .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
 
 android {
     namespace = "com.anditakaesar.pamankasir"
@@ -13,9 +21,10 @@ android {
         applicationId = "com.anditakaesar.pamankasir"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
 
+        buildConfigField("String", "BUILD_TIME", "\"$buildTimestamp\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -32,7 +41,12 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
+}
+
+base {
+    archivesName.set("PamanKasir-v$appVersionName")
 }
 
 dependencies {
