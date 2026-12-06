@@ -15,15 +15,20 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.anditakaesar.pamankasir.data.db.PamanKasirDbHelper
+import com.anditakaesar.pamankasir.data.model.AdditionalChargeEntity
 import com.anditakaesar.pamankasir.data.model.MenuWithVariants
 import com.anditakaesar.pamankasir.data.model.VariantGroupWithOptions
 import com.anditakaesar.pamankasir.data.printer.BluetoothPrinterManager
 import com.anditakaesar.pamankasir.data.repository.PosRepository
 import com.anditakaesar.pamankasir.ui.components.PosBottomDestination
+import com.anditakaesar.pamankasir.ui.menu.CategoriesScreen
 import com.anditakaesar.pamankasir.ui.menu.EditMenuItemScreen
 import com.anditakaesar.pamankasir.ui.menu.EditMenuScreen
 import com.anditakaesar.pamankasir.ui.menu.EditVariantScreen
 import com.anditakaesar.pamankasir.ui.menu.VariantsScreen
+import com.anditakaesar.pamankasir.ui.more.AdditionalChargesScreen
+import com.anditakaesar.pamankasir.ui.more.EditChargeScreen
+import com.anditakaesar.pamankasir.ui.more.LegalDocumentScreen
 import com.anditakaesar.pamankasir.ui.more.MoreScreen
 import com.anditakaesar.pamankasir.ui.more.PrinterSettingsScreen
 import com.anditakaesar.pamankasir.ui.more.StoreDetailScreen
@@ -43,9 +48,14 @@ private enum class AppRoute {
     EDIT_MENU_ITEM,
     VARIANTS,
     EDIT_VARIANT,
+    CATEGORIES,
     MORE,
     STORE_DETAIL,
     PRINTER_SETTINGS,
+    ADDITIONAL_CHARGES,
+    EDIT_CHARGE,
+    LICENSE,
+    EULA,
 }
 
 class MainActivity : ComponentActivity() {
@@ -75,6 +85,7 @@ private fun PamanKasirApp() {
     val categories by appState.categories.collectAsState()
     val menus by appState.menus.collectAsState()
     val variantGroups by appState.variantGroups.collectAsState()
+    val additionalCharges by appState.additionalCharges.collectAsState()
     val draftOrder by appState.draftOrder.collectAsState()
     val paidOrders by appState.paidOrders.collectAsState()
 
@@ -83,6 +94,7 @@ private fun PamanKasirApp() {
 
     var editingMenu by remember { mutableStateOf<MenuWithVariants?>(null) }
     var editingVariantGroup by remember { mutableStateOf<VariantGroupWithOptions?>(null) }
+    var editingCharge by remember { mutableStateOf<AdditionalChargeEntity?>(null) }
     var pendingReceiptOrderId by remember { mutableStateOf<Long?>(null) }
 
     fun navigateToTab(destination: PosBottomDestination) {
@@ -119,20 +131,25 @@ private fun PamanKasirApp() {
             onSelectTab = ::navigateToTab,
             onAddMenuToCart = appState::addMenuToCart,
             onDecrementMenu = appState::decrementMenuInCart,
+            onUpdateItemQuantity = appState::updateOrderItemQuantity,
             onClearCart = appState::clearCart,
             onOrderDetailClick = { push(AppRoute.ORDER_DETAIL) },
         )
         AppRoute.ORDER_DETAIL -> OrderDetailScreen(
             draftOrder = draftOrder,
+            additionalCharges = additionalCharges,
             onBackClick = ::pop,
             onUpdateItemQuantity = appState::updateOrderItemQuantity,
             onClearCart = appState::clearCart,
             onUpdateMeta = appState::updateDraftOrderMeta,
+            onToggleOrderCharge = appState::toggleOrderCharge,
             onProceedToPaymentClick = { push(AppRoute.PAYMENT) },
         )
         AppRoute.PAYMENT -> PaymentScreen(
             draftOrder = draftOrder,
+            store = store,
             onBackClick = ::pop,
+            onPrintReceipt = printerManager::printReceipt,
             onConfirmPaymentClick = { method, cashReceived ->
                 appState.completePayment(method, cashReceived) { completedOrderId ->
                     pendingReceiptOrderId = completedOrderId
@@ -201,14 +218,62 @@ private fun PamanKasirApp() {
                 appState.saveVariantGroup(groupId, name, options) { pop() }
             },
         )
+        AppRoute.CATEGORIES -> CategoriesScreen(
+            categories = categories,
+            menus = menus,
+            onBackClick = ::pop,
+            onSaveCategory = { categoryId, name, sortOrder ->
+                appState.saveCategory(categoryId, name, sortOrder)
+            },
+            onDeleteCategory = { categoryId ->
+                appState.deleteCategory(categoryId)
+            },
+        )
         AppRoute.MORE -> MoreScreen(
             store = store,
+            categoryCount = categories.size,
             variantGroupCount = variantGroups.size,
+            additionalChargeCount = additionalCharges.size,
             savedPrinterName = printerManager.getSavedPrinter()?.name,
             onSelectTab = ::navigateToTab,
             onStoreDetailClick = { push(AppRoute.STORE_DETAIL) },
+            onCategoriesClick = { push(AppRoute.CATEGORIES) },
             onMenuVariantsClick = { push(AppRoute.VARIANTS) },
             onPrinterSettingsClick = { push(AppRoute.PRINTER_SETTINGS) },
+            onAdditionalChargesClick = { push(AppRoute.ADDITIONAL_CHARGES) },
+            onLicenseClick = { push(AppRoute.LICENSE) },
+            onEulaClick = { push(AppRoute.EULA) },
+        )
+        AppRoute.ADDITIONAL_CHARGES -> AdditionalChargesScreen(
+            charges = additionalCharges,
+            onBackClick = ::pop,
+            onAddChargeClick = {
+                editingCharge = null
+                push(AppRoute.EDIT_CHARGE)
+            },
+            onEditChargeClick = { charge ->
+                editingCharge = charge
+                push(AppRoute.EDIT_CHARGE)
+            },
+        )
+        AppRoute.EDIT_CHARGE -> EditChargeScreen(
+            existingCharge = editingCharge,
+            defaultSortOrder = (additionalCharges.maxOfOrNull { it.sortOrder } ?: 0) + 1,
+            onBackClick = ::pop,
+            onDeleteClick = { chargeId ->
+                appState.deleteAdditionalCharge(chargeId) { pop() }
+            },
+            onSaveClick = { chargeId, name, chargeType, amountValue, isActive, isDefaultApplied, sortOrder ->
+                appState.saveAdditionalCharge(
+                    chargeId = chargeId,
+                    name = name,
+                    chargeType = chargeType,
+                    amountValue = amountValue,
+                    isActive = isActive,
+                    isDefaultApplied = isDefaultApplied,
+                    sortOrder = sortOrder,
+                ) { pop() }
+            },
         )
         AppRoute.STORE_DETAIL -> StoreDetailScreen(
             store = store,
@@ -220,6 +285,16 @@ private fun PamanKasirApp() {
         AppRoute.PRINTER_SETTINGS -> PrinterSettingsScreen(
             storeName = store?.name ?: "Kopi & Co.",
             printerManager = printerManager,
+            onBackClick = ::pop,
+        )
+        AppRoute.LICENSE -> LegalDocumentScreen(
+            title = "License",
+            assetName = "LICENSE",
+            onBackClick = ::pop,
+        )
+        AppRoute.EULA -> LegalDocumentScreen(
+            title = "EULA",
+            assetName = "EULA",
             onBackClick = ::pop,
         )
     }

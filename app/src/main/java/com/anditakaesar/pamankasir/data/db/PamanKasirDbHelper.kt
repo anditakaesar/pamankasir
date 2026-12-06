@@ -120,7 +120,9 @@ class PamanKasirDbHelper(
                 customer_name TEXT,
                 note TEXT,
                 subtotal_idr INTEGER NOT NULL DEFAULT 0,
+                discount_idr INTEGER NOT NULL DEFAULT 0,
                 tax_idr INTEGER NOT NULL DEFAULT 0,
+                charges_idr INTEGER NOT NULL DEFAULT 0,
                 total_idr INTEGER NOT NULL DEFAULT 0,
                 status TEXT NOT NULL DEFAULT 'draft',
                 created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
@@ -141,6 +143,7 @@ class PamanKasirDbHelper(
                 menu_name_snapshot TEXT NOT NULL,
                 variant_summary TEXT,
                 variant_signature TEXT NOT NULL DEFAULT '',
+                note TEXT,
                 unit_price_idr INTEGER NOT NULL,
                 quantity INTEGER NOT NULL DEFAULT 1,
                 line_total_idr INTEGER NOT NULL,
@@ -184,11 +187,89 @@ class PamanKasirDbHelper(
             """.trimIndent(),
         )
 
+        db.execSQL(
+            """
+            CREATE TABLE additional_charges (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                store_id INTEGER NOT NULL,
+                name TEXT NOT NULL,
+                charge_type TEXT NOT NULL DEFAULT 'percentage',
+                amount_value INTEGER NOT NULL,
+                is_active INTEGER NOT NULL DEFAULT 1,
+                is_default_applied INTEGER NOT NULL DEFAULT 1,
+                sort_order INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+                updated_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+                FOREIGN KEY (store_id) REFERENCES stores(id) ON DELETE CASCADE,
+                UNIQUE (store_id, name)
+            )
+            """.trimIndent(),
+        )
+
+        db.execSQL(
+            """
+            CREATE TABLE order_charges (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                order_id INTEGER NOT NULL,
+                charge_id INTEGER,
+                name_snapshot TEXT NOT NULL,
+                charge_type_snapshot TEXT NOT NULL,
+                amount_value_snapshot INTEGER NOT NULL,
+                computed_amount_idr INTEGER NOT NULL,
+                FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+                FOREIGN KEY (charge_id) REFERENCES additional_charges(id) ON DELETE SET NULL,
+                UNIQUE (order_id, charge_id)
+            )
+            """.trimIndent(),
+        )
+        db.execSQL("CREATE INDEX idx_order_charges_order ON order_charges(order_id)")
+
         seedInitialData(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Initial v1 schema
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE order_items ADD COLUMN note TEXT")
+        }
+        if (oldVersion < 3) {
+            db.execSQL("ALTER TABLE orders ADD COLUMN discount_idr INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE orders ADD COLUMN charges_idr INTEGER NOT NULL DEFAULT 0")
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS additional_charges (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    store_id INTEGER NOT NULL,
+                    name TEXT NOT NULL,
+                    charge_type TEXT NOT NULL DEFAULT 'percentage',
+                    amount_value INTEGER NOT NULL,
+                    is_active INTEGER NOT NULL DEFAULT 1,
+                    is_default_applied INTEGER NOT NULL DEFAULT 1,
+                    sort_order INTEGER NOT NULL DEFAULT 0,
+                    created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+                    updated_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+                    FOREIGN KEY (store_id) REFERENCES stores(id) ON DELETE CASCADE,
+                    UNIQUE (store_id, name)
+                )
+                """.trimIndent(),
+            )
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS order_charges (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    order_id INTEGER NOT NULL,
+                    charge_id INTEGER,
+                    name_snapshot TEXT NOT NULL,
+                    charge_type_snapshot TEXT NOT NULL,
+                    amount_value_snapshot INTEGER NOT NULL,
+                    computed_amount_idr INTEGER NOT NULL,
+                    FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+                    FOREIGN KEY (charge_id) REFERENCES additional_charges(id) ON DELETE SET NULL,
+                    UNIQUE (order_id, charge_id)
+                )
+                """.trimIndent(),
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_order_charges_order ON order_charges(order_id)")
+        }
     }
 
     private fun seedInitialData(db: SQLiteDatabase) {
@@ -315,6 +396,6 @@ class PamanKasirDbHelper(
 
     companion object {
         private const val DATABASE_NAME = "paman_kasir.db"
-        private const val DATABASE_VERSION = 1
+        private const val DATABASE_VERSION = 3
     }
 }

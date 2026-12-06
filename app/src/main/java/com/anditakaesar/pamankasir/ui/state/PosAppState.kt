@@ -1,6 +1,8 @@
 package com.anditakaesar.pamankasir.ui.state
 
+import com.anditakaesar.pamankasir.data.model.AdditionalChargeEntity
 import com.anditakaesar.pamankasir.data.model.CategoryEntity
+import com.anditakaesar.pamankasir.data.model.DbChargeType
 import com.anditakaesar.pamankasir.data.model.DbOrderType
 import com.anditakaesar.pamankasir.data.model.DbPaymentMethod
 import com.anditakaesar.pamankasir.data.model.DraftOrderWithItems
@@ -23,6 +25,7 @@ class PosAppState(
     val categories: StateFlow<List<CategoryEntity>> = repository.categories
     val menus: StateFlow<List<MenuWithVariants>> = repository.menus
     val variantGroups: StateFlow<List<VariantGroupWithOptions>> = repository.variantGroups
+    val additionalCharges: StateFlow<List<AdditionalChargeEntity>> = repository.additionalCharges
     val draftOrder: StateFlow<DraftOrderWithItems?> = repository.draftOrder
     val paidOrders: StateFlow<List<OrderHistorySummary>> = repository.paidOrders
 
@@ -36,9 +39,10 @@ class PosAppState(
         menu: MenuWithVariants,
         selectedOptions: List<Pair<String, VariantOptionEntity>> = emptyList(),
         quantity: Int = 1,
+        note: String? = null,
     ) {
         scope.launch {
-            repository.addCartItem(menu, selectedOptions, quantity)
+            repository.addCartItem(menu, selectedOptions, quantity, note)
         }
     }
 
@@ -59,9 +63,20 @@ class PosAppState(
         type: DbOrderType,
         customerName: String,
         note: String,
+        discountIdr: Int = 0,
     ) {
         scope.launch {
-            repository.updateDraftOrderMeta(orderId, type, customerName, note)
+            repository.updateDraftOrderMeta(orderId, type, customerName, note, discountIdr)
+        }
+    }
+
+    fun toggleOrderCharge(
+        orderId: Long,
+        charge: AdditionalChargeEntity,
+        enabled: Boolean,
+    ) {
+        scope.launch {
+            repository.toggleDraftOrderCharge(orderId, charge, enabled)
         }
     }
 
@@ -129,6 +144,56 @@ class PosAppState(
     fun deleteVariantGroup(groupId: Long, onDeleted: () -> Unit) {
         scope.launch {
             repository.deleteVariantGroup(groupId)
+            onDeleted()
+        }
+    }
+
+    fun saveCategory(
+        categoryId: Long?,
+        name: String,
+        sortOrder: Int,
+        onSaved: () -> Unit = {},
+    ) {
+        scope.launch {
+            repository.saveCategory(categoryId, name, sortOrder)
+            onSaved()
+        }
+    }
+
+    fun deleteCategory(categoryId: Long, onDeleted: () -> Unit = {}) {
+        scope.launch {
+            repository.deleteCategory(categoryId)
+            onDeleted()
+        }
+    }
+
+    fun saveAdditionalCharge(
+        chargeId: Long?,
+        name: String,
+        chargeType: DbChargeType,
+        amountValue: Int,
+        isActive: Boolean,
+        isDefaultApplied: Boolean,
+        sortOrder: Int,
+        onSaved: () -> Unit = {},
+    ) {
+        scope.launch {
+            repository.saveAdditionalCharge(
+                chargeId = chargeId,
+                name = name,
+                chargeType = chargeType,
+                amountValue = amountValue,
+                isActive = isActive,
+                isDefaultApplied = isDefaultApplied,
+                sortOrder = sortOrder,
+            )
+            onSaved()
+        }
+    }
+
+    fun deleteAdditionalCharge(chargeId: Long, onDeleted: () -> Unit = {}) {
+        scope.launch {
+            repository.deleteAdditionalCharge(chargeId)
             onDeleted()
         }
     }

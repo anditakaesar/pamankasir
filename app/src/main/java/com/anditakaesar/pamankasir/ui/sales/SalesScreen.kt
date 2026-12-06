@@ -80,14 +80,16 @@ fun SalesScreen(
     draftOrder: DraftOrderWithItems?,
     modifier: Modifier = Modifier,
     onSelectTab: (PosBottomDestination) -> Unit = {},
-    onAddMenuToCart: (MenuWithVariants, List<Pair<String, VariantOptionEntity>>, Int) -> Unit = { _, _, _ -> },
+    onAddMenuToCart: (MenuWithVariants, List<Pair<String, VariantOptionEntity>>, Int, String?) -> Unit = { _, _, _, _ -> },
     onDecrementMenu: (Long) -> Unit = {},
+    onUpdateItemQuantity: (Long, Int) -> Unit = { _, _ -> },
     onClearCart: () -> Unit = {},
     onOrderDetailClick: () -> Unit = {},
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategoryId by remember { mutableStateOf<Long?>(null) }
     var variantSheetMenu by remember { mutableStateOf<MenuWithVariants?>(null) }
+    var showCartSheet by remember { mutableStateOf(false) }
 
     val activeMenus = remember(menus, searchQuery, selectedCategoryId) {
         menus.filter { menu ->
@@ -117,6 +119,7 @@ fun SalesScreen(
                 storeName = "$storeName POS",
                 registerStatus = "Register #01 • Active Menu",
                 itemCount = totalItemCount,
+                onCartClick = { showCartSheet = true },
             )
         },
         bottomBar = {
@@ -186,14 +189,14 @@ fun SalesScreen(
                             if (menu.variantGroups.isNotEmpty()) {
                                 variantSheetMenu = menu
                             } else {
-                                onAddMenuToCart(menu, emptyList(), 1)
+                                onAddMenuToCart(menu, emptyList(), 1, null)
                             }
                         },
                         onIncrement = {
                             if (menu.variantGroups.isNotEmpty()) {
                                 variantSheetMenu = menu
                             } else {
-                                onAddMenuToCart(menu, emptyList(), 1)
+                                onAddMenuToCart(menu, emptyList(), 1, null)
                             }
                         },
                         onDecrement = { onDecrementMenu(menu.id) },
@@ -207,10 +210,20 @@ fun SalesScreen(
         SelectVariantBottomSheet(
             menu = menu,
             onDismiss = { variantSheetMenu = null },
-            onConfirmAdd = { selectedOptions, qty ->
-                onAddMenuToCart(menu, selectedOptions, qty)
+            onConfirmAdd = { selectedOptions, qty, note ->
+                onAddMenuToCart(menu, selectedOptions, qty, note)
                 variantSheetMenu = null
             },
+        )
+    }
+
+    if (showCartSheet) {
+        CartListBottomSheet(
+            draftOrder = draftOrder,
+            onDismiss = { showCartSheet = false },
+            onUpdateItemQuantity = onUpdateItemQuantity,
+            onClearCart = onClearCart,
+            onOrderDetailClick = onOrderDetailClick,
         )
     }
 }
@@ -220,6 +233,7 @@ private fun SalesTopBar(
     storeName: String,
     registerStatus: String,
     itemCount: Int,
+    onCartClick: () -> Unit,
 ) {
     Surface(color = SurfaceWhite) {
         Column {
@@ -249,6 +263,9 @@ private fun SalesTopBar(
                 Surface(
                     color = PrimaryContainerMint,
                     shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(18.dp))
+                        .clickable(onClick = onCartClick),
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),

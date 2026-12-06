@@ -4,7 +4,9 @@ import com.anditakaesar.pamankasir.data.dao.CatalogDao
 import com.anditakaesar.pamankasir.data.dao.OrderDao
 import com.anditakaesar.pamankasir.data.dao.StoreDao
 import com.anditakaesar.pamankasir.data.db.PamanKasirDbHelper
+import com.anditakaesar.pamankasir.data.model.AdditionalChargeEntity
 import com.anditakaesar.pamankasir.data.model.CategoryEntity
+import com.anditakaesar.pamankasir.data.model.DbChargeType
 import com.anditakaesar.pamankasir.data.model.DbOrderType
 import com.anditakaesar.pamankasir.data.model.DbPaymentMethod
 import com.anditakaesar.pamankasir.data.model.DraftOrderWithItems
@@ -37,6 +39,9 @@ class PosRepository(dbHelper: PamanKasirDbHelper) {
     private val _variantGroups = MutableStateFlow<List<VariantGroupWithOptions>>(emptyList())
     val variantGroups: StateFlow<List<VariantGroupWithOptions>> = _variantGroups.asStateFlow()
 
+    private val _additionalCharges = MutableStateFlow<List<AdditionalChargeEntity>>(emptyList())
+    val additionalCharges: StateFlow<List<AdditionalChargeEntity>> = _additionalCharges.asStateFlow()
+
     private val _draftOrder = MutableStateFlow<DraftOrderWithItems?>(null)
     val draftOrder: StateFlow<DraftOrderWithItems?> = _draftOrder.asStateFlow()
 
@@ -48,6 +53,7 @@ class PosRepository(dbHelper: PamanKasirDbHelper) {
         _store.value = currentStore
         _categories.value = catalogDao.getCategories(currentStore.id)
         _variantGroups.value = catalogDao.getVariantGroupsWithOptions(currentStore.id)
+        _additionalCharges.value = catalogDao.getAdditionalCharges(currentStore.id)
         _menus.value = catalogDao.getMenusWithVariants(currentStore.id)
         _draftOrder.value = orderDao.getDraftOrderWithItems(currentStore.id)
         _paidOrders.value = orderDao.getPaidOrders(currentStore.id)
@@ -115,13 +121,64 @@ class PosRepository(dbHelper: PamanKasirDbHelper) {
         _menus.value = catalogDao.getMenusWithVariants(storeId)
     }
 
+    suspend fun saveCategory(
+        categoryId: Long?,
+        name: String,
+        sortOrder: Int,
+    ) = withContext(Dispatchers.IO) {
+        val storeId = currentStoreId()
+        catalogDao.upsertCategory(storeId, categoryId, name, sortOrder)
+        _categories.value = catalogDao.getCategories(storeId)
+        _menus.value = catalogDao.getMenusWithVariants(storeId)
+        _draftOrder.value = orderDao.getDraftOrderWithItems(storeId)
+    }
+
+    suspend fun deleteCategory(categoryId: Long) = withContext(Dispatchers.IO) {
+        val storeId = currentStoreId()
+        catalogDao.deleteCategory(categoryId)
+        _categories.value = catalogDao.getCategories(storeId)
+        _menus.value = catalogDao.getMenusWithVariants(storeId)
+        _draftOrder.value = orderDao.getDraftOrderWithItems(storeId)
+    }
+
+    suspend fun saveAdditionalCharge(
+        chargeId: Long?,
+        name: String,
+        chargeType: DbChargeType,
+        amountValue: Int,
+        isActive: Boolean,
+        isDefaultApplied: Boolean,
+        sortOrder: Int,
+    ) = withContext(Dispatchers.IO) {
+        val storeId = currentStoreId()
+        catalogDao.upsertAdditionalCharge(
+            storeId = storeId,
+            chargeId = chargeId,
+            name = name,
+            chargeType = chargeType,
+            amountValue = amountValue,
+            isActive = isActive,
+            isDefaultApplied = isDefaultApplied,
+            sortOrder = sortOrder,
+        )
+        _additionalCharges.value = catalogDao.getAdditionalCharges(storeId)
+    }
+
+    suspend fun deleteAdditionalCharge(chargeId: Long) = withContext(Dispatchers.IO) {
+        val storeId = currentStoreId()
+        catalogDao.deleteAdditionalCharge(chargeId)
+        _additionalCharges.value = catalogDao.getAdditionalCharges(storeId)
+        _draftOrder.value = orderDao.getDraftOrderWithItems(storeId)
+    }
+
     suspend fun addCartItem(
         menu: MenuWithVariants,
         selectedOptions: List<Pair<String, VariantOptionEntity>>,
         quantity: Int,
+        note: String? = null,
     ) = withContext(Dispatchers.IO) {
         val storeId = currentStoreId()
-        orderDao.addOrIncrementCartItem(storeId, menu, selectedOptions, quantity)
+        orderDao.addOrIncrementCartItem(storeId, menu, selectedOptions, quantity, note)
         _draftOrder.value = orderDao.getDraftOrderWithItems(storeId)
     }
 
@@ -142,9 +199,20 @@ class PosRepository(dbHelper: PamanKasirDbHelper) {
         type: DbOrderType,
         customerName: String,
         note: String,
+        discountIdr: Int = 0,
     ) = withContext(Dispatchers.IO) {
         val storeId = currentStoreId()
-        orderDao.updateDraftOrderMeta(orderId, type, customerName, note)
+        orderDao.updateDraftOrderMeta(storeId, orderId, type, customerName, note, discountIdr)
+        _draftOrder.value = orderDao.getDraftOrderWithItems(storeId)
+    }
+
+    suspend fun toggleDraftOrderCharge(
+        orderId: Long,
+        charge: AdditionalChargeEntity,
+        enabled: Boolean,
+    ) = withContext(Dispatchers.IO) {
+        val storeId = currentStoreId()
+        orderDao.toggleDraftOrderCharge(storeId, orderId, charge, enabled)
         _draftOrder.value = orderDao.getDraftOrderWithItems(storeId)
     }
 

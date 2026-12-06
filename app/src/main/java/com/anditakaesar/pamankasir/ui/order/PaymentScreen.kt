@@ -23,6 +23,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -46,9 +47,13 @@ import com.anditakaesar.pamankasir.data.model.DbOrderType
 import com.anditakaesar.pamankasir.data.model.DbPaymentMethod
 import com.anditakaesar.pamankasir.data.model.DraftOrderWithItems
 import com.anditakaesar.pamankasir.data.model.OrderEntity
+import com.anditakaesar.pamankasir.data.model.StoreEntity
+import com.anditakaesar.pamankasir.data.printer.ReceiptData
+import com.anditakaesar.pamankasir.data.printer.toReceiptData
 import com.anditakaesar.pamankasir.ui.components.PamanKasirBackTopBar
 import com.anditakaesar.pamankasir.ui.components.PamanKasirFilterChip
 import com.anditakaesar.pamankasir.ui.components.PamanKasirLabeledField
+import com.anditakaesar.pamankasir.ui.components.PrintPreviewDialog
 import com.anditakaesar.pamankasir.ui.components.formatRupiah
 import com.anditakaesar.pamankasir.ui.theme.OnPrimaryContainerTeal
 import com.anditakaesar.pamankasir.ui.theme.OnPrimaryWhite
@@ -65,7 +70,9 @@ import com.anditakaesar.pamankasir.ui.theme.TextSecondary
 @Composable
 fun PaymentScreen(
     draftOrder: DraftOrderWithItems?,
+    store: StoreEntity? = null,
     onBackClick: () -> Unit = {},
+    onPrintReceipt: suspend (ReceiptData) -> Result<Unit> = { Result.success(Unit) },
     onConfirmPaymentClick: (method: DbPaymentMethod, cashReceivedIdr: Int?) -> Unit = { _, _ -> },
 ) {
     val order = draftOrder?.order
@@ -93,6 +100,8 @@ fun PaymentScreen(
     val cashReceived = cashInput.filter { it.isDigit() }.toIntOrNull() ?: 0
     val changeDue = (cashReceived - totalDue).coerceAtLeast(0)
     val canConfirm = totalDue > 0 && (selectedMethod != DbPaymentMethod.CASH || cashReceived >= totalDue)
+    val canPreview = draftOrder != null && draftOrder.items.isNotEmpty()
+    var previewReceipt by remember { mutableStateOf<ReceiptData?>(null) }
 
     Scaffold(
         containerColor = SurfaceBackground,
@@ -106,36 +115,73 @@ fun PaymentScreen(
             Surface(color = SurfaceWhite) {
                 Column {
                     HorizontalDivider(thickness = 1.dp, color = OutlineBorder)
-                    Button(
-                        onClick = {
-                            onConfirmPaymentClick(
-                                selectedMethod,
-                                if (selectedMethod == DbPaymentMethod.CASH) cashReceived else null,
-                            )
-                        },
-                        enabled = canConfirm,
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = PrimaryTeal,
-                            contentColor = OnPrimaryWhite,
-                        ),
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .navigationBarsPadding()
-                            .padding(horizontal = 16.dp, vertical = 14.dp)
-                            .height(50.dp),
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_check_circle),
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Confirm Payment • ${formatRupiah(totalDue)}",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
+                        OutlinedButton(
+                            onClick = {
+                                if (draftOrder != null) {
+                                    previewReceipt = draftOrder.toReceiptData(
+                                        store = store,
+                                        statusLabel = "UNSETTLED",
+                                    )
+                                }
+                            },
+                            enabled = canPreview,
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, OutlineBorder),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = PrimaryTeal,
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(46.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_print),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Print Preview",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                        Button(
+                            onClick = {
+                                onConfirmPaymentClick(
+                                    selectedMethod,
+                                    if (selectedMethod == DbPaymentMethod.CASH) cashReceived else null,
+                                )
+                            },
+                            enabled = canConfirm,
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = PrimaryTeal,
+                                contentColor = OnPrimaryWhite,
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(50.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_check_circle),
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Confirm Payment • ${formatRupiah(totalDue)}",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
                     }
                 }
             }
@@ -285,6 +331,14 @@ fun PaymentScreen(
                 }
             }
         }
+    }
+
+    previewReceipt?.let { receipt ->
+        PrintPreviewDialog(
+            receipt = receipt,
+            onDismiss = { previewReceipt = null },
+            onPrintReceipt = onPrintReceipt,
+        )
     }
 }
 

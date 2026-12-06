@@ -1,24 +1,84 @@
 package com.anditakaesar.pamankasir.data.printer
 
+import com.anditakaesar.pamankasir.data.model.DbChargeType
+import com.anditakaesar.pamankasir.data.model.DraftOrderWithItems
+import com.anditakaesar.pamankasir.data.model.StoreEntity
 import com.anditakaesar.pamankasir.ui.components.formatRupiah
 import java.io.ByteArrayOutputStream
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 data class ReceiptLineItem(
     val name: String,
     val quantity: Int,
     val lineTotalIdr: Int,
     val variantSummary: String? = null,
+    val note: String? = null,
+)
+
+data class ReceiptChargeLine(
+    val name: String,
+    val amountIdr: Int,
 )
 
 data class ReceiptData(
     val storeName: String,
+    val storeAddress: String? = null,
+    val storePhone: String? = null,
     val orderDate: String,
     val orderNumber: String,
     val customerName: String? = null,
     val note: String? = null,
+    val statusLabel: String? = null,
+    val subtotalIdr: Int = 0,
+    val discountIdr: Int = 0,
+    val charges: List<ReceiptChargeLine> = emptyList(),
     val items: List<ReceiptLineItem>,
     val grandTotalIdr: Int,
 )
+
+fun DraftOrderWithItems.toReceiptData(
+    store: StoreEntity?,
+    statusLabel: String? = "UNSETTLED",
+): ReceiptData {
+    val formattedDate = order.createdAt.take(16).ifBlank {
+        SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date())
+    }
+    return ReceiptData(
+        storeName = store?.name ?: "Paman Kasir",
+        storeAddress = store?.address,
+        storePhone = store?.phone,
+        orderDate = formattedDate,
+        orderNumber = order.orderNumber,
+        customerName = order.customerName,
+        note = order.note,
+        statusLabel = statusLabel,
+        subtotalIdr = order.subtotalIdr,
+        discountIdr = order.discountIdr,
+        charges = charges.map { c ->
+            val label = when (c.chargeTypeSnapshot) {
+                DbChargeType.FIXED -> c.nameSnapshot
+                DbChargeType.PERCENTAGE -> {
+                    val pct = c.amountValueSnapshot / 100.0
+                    val pctText = if (c.amountValueSnapshot % 100 == 0) "${pct.toInt()}%" else "$pct%"
+                    "${c.nameSnapshot} ($pctText)"
+                }
+            }
+            ReceiptChargeLine(label, c.computedAmountIdr)
+        },
+        items = items.map { item ->
+            ReceiptLineItem(
+                name = item.menuNameSnapshot,
+                quantity = item.quantity,
+                lineTotalIdr = item.lineTotalIdr,
+                variantSummary = item.variantSummary,
+                note = item.note,
+            )
+        },
+        grandTotalIdr = order.totalIdr,
+    )
+}
 
 object ReceiptFormatter {
     const val LINE_WIDTH = 32
@@ -43,7 +103,16 @@ object ReceiptFormatter {
     }
 
     fun formatReceiptText(receipt: ReceiptData): String = buildString {
-        appendLine(sanitizeAscii(receipt.storeName.trim()))
+        centerLines(receipt.storeName).forEach { appendLine(it) }
+        if (!receipt.storeAddress.isNullOrBlank()) {
+            centerLines(receipt.storeAddress).forEach { appendLine(it) }
+        }
+        if (!receipt.storePhone.isNullOrBlank()) {
+            centerLines(receipt.storePhone).forEach { appendLine(it) }
+        }
+        if (!receipt.statusLabel.isNullOrBlank()) {
+            centerLines("*** ${receipt.statusLabel.trim()} ***").forEach { appendLine(it) }
+        }
         appendLine(sanitizeAscii("${receipt.orderDate} | ${receipt.orderNumber}"))
         if (!receipt.customerName.isNullOrBlank()) {
             appendLine(sanitizeAscii("Customer: ${receipt.customerName.trim()}"))
@@ -62,14 +131,30 @@ object ReceiptFormatter {
             if (!item.variantSummary.isNullOrBlank()) {
                 appendLine(sanitizeAscii("  ${item.variantSummary}"))
             }
+            if (!item.note.isNullOrBlank()) {
+                appendLine(sanitizeAscii("  Note: ${item.note.trim()}"))
+            }
         }
         appendLine(SEPARATOR)
+        if (receipt.discountIdr > 0 || receipt.charges.isNotEmpty()) {
+            val sub = if (receipt.subtotalIdr > 0) receipt.subtotalIdr else receipt.items.sumOf { it.lineTotalIdr }
+            appendLine(formatTwoColumns("Subtotal:", formatRupiah(sub)))
+            if (receipt.discountIdr > 0) {
+                appendLine(formatTwoColumns("Discount:", "-${formatRupiah(receipt.discountIdr)}"))
+            }
+            receipt.charges.forEach { charge ->
+                appendLine(formatTwoColumns("${charge.name}:", formatRupiah(charge.amountIdr)))
+            }
+        }
         appendLine(
             formatTwoColumns(
                 left = "Grand Total:",
                 right = formatRupiah(receipt.grandTotalIdr),
             ),
         )
+        appendLine()
+        centerLines("Thank you!").forEach { appendLine(it) }
+        centerLines("by PamanKasir").forEach { appendLine(it) }
     }
 
     fun buildEscPosBytes(receipt: ReceiptData): ByteArray {
@@ -81,11 +166,22 @@ object ReceiptFormatter {
 
         out.write(ESC_INIT)
 
-        // Centered bold store name
+        // Centered header
         out.write(ESC_ALIGN_CENTER)
         out.write(ESC_BOLD_ON)
-        writeLine(sanitizeAscii(receipt.storeName.trim()))
+        wrapLines(receipt.storeName).forEach { writeLine(it) }
         out.write(ESC_BOLD_OFF)
+        if (!receipt.storeAddress.isNullOrBlank()) {
+            wrapLines(receipt.storeAddress).forEach { writeLine(it) }
+        }
+        if (!receipt.storePhone.isNullOrBlank()) {
+            wrapLines(receipt.storePhone).forEach { writeLine(it) }
+        }
+        if (!receipt.statusLabel.isNullOrBlank()) {
+            out.write(ESC_BOLD_ON)
+            writeLine(sanitizeAscii("*** ${receipt.statusLabel.trim()} ***"))
+            out.write(ESC_BOLD_OFF)
+        }
 
         // Left-aligned order details
         out.write(ESC_ALIGN_LEFT)
@@ -108,9 +204,22 @@ object ReceiptFormatter {
             if (!item.variantSummary.isNullOrBlank()) {
                 writeLine(sanitizeAscii("  ${item.variantSummary}"))
             }
+            if (!item.note.isNullOrBlank()) {
+                writeLine(sanitizeAscii("  Note: ${item.note.trim()}"))
+            }
         }
 
         writeLine(SEPARATOR)
+        if (receipt.discountIdr > 0 || receipt.charges.isNotEmpty()) {
+            val sub = if (receipt.subtotalIdr > 0) receipt.subtotalIdr else receipt.items.sumOf { it.lineTotalIdr }
+            writeLine(formatTwoColumns("Subtotal:", formatRupiah(sub)))
+            if (receipt.discountIdr > 0) {
+                writeLine(formatTwoColumns("Discount:", "-${formatRupiah(receipt.discountIdr)}"))
+            }
+            receipt.charges.forEach { charge ->
+                writeLine(formatTwoColumns("${charge.name}:", formatRupiah(charge.amountIdr)))
+            }
+        }
         out.write(ESC_BOLD_ON)
         writeLine(
             formatTwoColumns(
@@ -120,9 +229,47 @@ object ReceiptFormatter {
         )
         out.write(ESC_BOLD_OFF)
 
+        // Centered footer
+        out.write(ESC_ALIGN_CENTER)
+        writeLine("")
+        writeLine("Thank you!")
+        writeLine("by PamanKasir")
+
         // Feed paper past tear bar
         out.write("\n\n\n\n".toByteArray(Charsets.US_ASCII))
         return out.toByteArray()
+    }
+
+    private fun centerLines(input: String): List<String> =
+        wrapLines(input).map { line ->
+            val leftPad = ((LINE_WIDTH - line.length) / 2).coerceAtLeast(0)
+            " ".repeat(leftPad) + line
+        }
+
+    private fun wrapLines(input: String): List<String> {
+        val clean = sanitizeAscii(input.trim())
+        if (clean.isEmpty()) return emptyList()
+        if (clean.length <= LINE_WIDTH) return listOf(clean)
+        val lines = mutableListOf<String>()
+        var current = StringBuilder()
+        clean.split(Regex("\\s+")).forEach { word ->
+            if (current.isEmpty()) {
+                if (word.length <= LINE_WIDTH) {
+                    current.append(word)
+                } else {
+                    word.chunked(LINE_WIDTH).forEach { chunk ->
+                        if (chunk.length == LINE_WIDTH) lines.add(chunk) else current = StringBuilder(chunk)
+                    }
+                }
+            } else if (current.length + 1 + word.length <= LINE_WIDTH) {
+                current.append(' ').append(word)
+            } else {
+                lines.add(current.toString())
+                current = StringBuilder(word.take(LINE_WIDTH))
+            }
+        }
+        if (current.isNotEmpty()) lines.add(current.toString())
+        return lines
     }
 
     private fun sanitizeAscii(input: String): String =

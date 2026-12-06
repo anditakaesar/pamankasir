@@ -56,13 +56,18 @@ import com.anditakaesar.pamankasir.ui.theme.TextSecondary
 @Composable
 fun MoreScreen(
     store: StoreEntity?,
+    categoryCount: Int = 0,
     variantGroupCount: Int,
+    additionalChargeCount: Int = 0,
     savedPrinterName: String? = null,
     onSelectTab: (PosBottomDestination) -> Unit = {},
     onStoreDetailClick: () -> Unit = {},
+    onCategoriesClick: () -> Unit = {},
     onMenuVariantsClick: () -> Unit = {},
     onPrinterSettingsClick: () -> Unit = {},
-    onCurrencyTaxClick: () -> Unit = {},
+    onAdditionalChargesClick: () -> Unit = {},
+    onLicenseClick: () -> Unit = {},
+    onEulaClick: () -> Unit = {},
 ) {
     val storeSubtitle = if (store != null) {
         "${store.name} • ${store.address}"
@@ -122,6 +127,14 @@ fun MoreScreen(
                 onClick = onStoreDetailClick,
             )
             MoreMenuItemCard(
+                title = "Menu Categories",
+                subtitle = "$categoryCount categories configured",
+                iconRes = R.drawable.restaurant_menu,
+                iconBg = SecondaryContainerMint,
+                iconTint = OnSecondaryContainerTeal,
+                onClick = onCategoriesClick,
+            )
+            MoreMenuItemCard(
                 title = "Menu Variants",
                 subtitle = "$variantGroupCount variant groups configured",
                 iconRes = R.drawable.ic_tune,
@@ -138,12 +151,28 @@ fun MoreScreen(
                 onClick = onPrinterSettingsClick,
             )
             MoreMenuItemCard(
-                title = "Currency & Tax",
-                subtitle = "${store?.currencyCode ?: "IDR"} (Rp) • No decimal cents",
+                title = "Additional Charges",
+                subtitle = "$additionalChargeCount rules configured (Tax, Service, Fees)",
                 iconRes = R.drawable.receipt_long,
                 iconBg = SurfaceVariantLight,
                 iconTint = TextPrimary,
-                onClick = onCurrencyTaxClick,
+                onClick = onAdditionalChargesClick,
+            )
+            MoreMenuItemCard(
+                title = "License",
+                subtitle = "CC BY-ND 4.0 • Software license",
+                iconRes = R.drawable.ic_edit_note,
+                iconBg = SurfaceVariantLight,
+                iconTint = TextPrimary,
+                onClick = onLicenseClick,
+            )
+            MoreMenuItemCard(
+                title = "EULA",
+                subtitle = "End User License Agreement",
+                iconRes = R.drawable.ic_edit_note,
+                iconBg = SurfaceVariantLight,
+                iconTint = TextPrimary,
+                onClick = onEulaClick,
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(

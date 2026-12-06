@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,6 +46,7 @@ import com.anditakaesar.pamankasir.data.model.VariantGroupWithOptions
 import com.anditakaesar.pamankasir.data.model.VariantOptionEntity
 import com.anditakaesar.pamankasir.ui.components.LocalMenuImage
 import com.anditakaesar.pamankasir.ui.components.PamanKasirFilterChip
+import com.anditakaesar.pamankasir.ui.components.PamanKasirLabeledField
 import com.anditakaesar.pamankasir.ui.components.categoryThumbStyle
 import com.anditakaesar.pamankasir.ui.components.formatRupiah
 import com.anditakaesar.pamankasir.ui.theme.OnPrimaryWhite
@@ -61,7 +63,7 @@ import com.anditakaesar.pamankasir.ui.theme.TextSecondary
 fun SelectVariantBottomSheet(
     menu: MenuWithVariants,
     onDismiss: () -> Unit,
-    onConfirmAdd: (selectedOptions: List<Pair<String, VariantOptionEntity>>, quantity: Int) -> Unit,
+    onConfirmAdd: (selectedOptions: List<Pair<String, VariantOptionEntity>>, quantity: Int, note: String?) -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
@@ -82,7 +84,7 @@ fun SelectVariantBottomSheet(
 fun SelectVariantSheetContent(
     menu: MenuWithVariants,
     onDismiss: () -> Unit,
-    onConfirmAdd: (selectedOptions: List<Pair<String, VariantOptionEntity>>, quantity: Int) -> Unit,
+    onConfirmAdd: (selectedOptions: List<Pair<String, VariantOptionEntity>>, quantity: Int, note: String?) -> Unit,
 ) {
     val thumbStyle = categoryThumbStyle(menu.categoryName)
     val selectedByGroup = remember(menu.id) {
@@ -173,6 +175,16 @@ fun SelectVariantSheetContent(
             )
         }
 
+        var itemNote by remember(menu.id) { mutableStateOf("") }
+        Spacer(modifier = Modifier.height(14.dp))
+        PamanKasirLabeledField(
+            label = "Item Note (optional)",
+            value = itemNote,
+            onValueChange = { itemNote = it },
+            placeholder = "e.g. Less ice, extra hot...",
+            leadingIconRes = R.drawable.ic_edit_note,
+        )
+
         Spacer(modifier = Modifier.height(18.dp))
 
         Row(
@@ -216,7 +228,7 @@ fun SelectVariantSheetContent(
             }
 
             Button(
-                onClick = { onConfirmAdd(selectedPairs, quantity) },
+                onClick = { onConfirmAdd(selectedPairs, quantity, itemNote.trim().takeIf { it.isNotEmpty() }) },
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = PrimaryTeal,
@@ -302,7 +314,7 @@ private fun SelectVariantSheetContentPreview() {
                     ),
                 ),
                 onDismiss = {},
-                onConfirmAdd = { _, _ -> },
+                onConfirmAdd = { _, _, _ -> },
             )
         }
     }

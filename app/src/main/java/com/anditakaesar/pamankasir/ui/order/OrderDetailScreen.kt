@@ -3,6 +3,7 @@ package com.anditakaesar.pamankasir.ui.order
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -36,10 +38,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.anditakaesar.pamankasir.R
+import com.anditakaesar.pamankasir.data.model.AdditionalChargeEntity
+import com.anditakaesar.pamankasir.data.model.DbChargeType
 import com.anditakaesar.pamankasir.data.model.DbOrderStatus
 import com.anditakaesar.pamankasir.data.model.DbOrderType
 import com.anditakaesar.pamankasir.data.model.DraftOrderWithItems
@@ -50,6 +55,7 @@ import com.anditakaesar.pamankasir.ui.components.PamanKasirFilterChip
 import com.anditakaesar.pamankasir.ui.components.PamanKasirLabeledField
 import com.anditakaesar.pamankasir.ui.components.categoryThumbStyle
 import com.anditakaesar.pamankasir.ui.components.formatRupiah
+import com.anditakaesar.pamankasir.ui.theme.ErrorRed
 import com.anditakaesar.pamankasir.ui.theme.OnPrimaryWhite
 import com.anditakaesar.pamankasir.ui.theme.OutlineBorder
 import com.anditakaesar.pamankasir.ui.theme.PamanKasirTheme
@@ -65,14 +71,17 @@ import com.anditakaesar.pamankasir.ui.theme.TextSecondary
 @Composable
 fun OrderDetailScreen(
     draftOrder: DraftOrderWithItems?,
+    additionalCharges: List<AdditionalChargeEntity> = emptyList(),
     onBackClick: () -> Unit = {},
     onUpdateItemQuantity: (orderItemId: Long, newQuantity: Int) -> Unit = { _, _ -> },
     onClearCart: () -> Unit = {},
-    onUpdateMeta: (orderId: Long, type: DbOrderType, customerName: String, note: String) -> Unit = { _, _, _, _ -> },
+    onUpdateMeta: (orderId: Long, type: DbOrderType, customerName: String, note: String, discountIdr: Int) -> Unit = { _, _, _, _, _ -> },
+    onToggleOrderCharge: (orderId: Long, charge: AdditionalChargeEntity, enabled: Boolean) -> Unit = { _, _, _ -> },
     onProceedToPaymentClick: () -> Unit = {},
 ) {
     val order = draftOrder?.order
     val lineItems = draftOrder?.items.orEmpty()
+    val appliedCharges = draftOrder?.charges.orEmpty()
 
     var selectedOrderType by remember(order?.id, order?.type) {
         mutableStateOf(order?.type ?: DbOrderType.DINE_IN)
@@ -83,11 +92,16 @@ fun OrderDetailScreen(
     var orderNote by remember(order?.id) {
         mutableStateOf(order?.note.orEmpty())
     }
+    var discountInput by remember(order?.id, order?.discountIdr) {
+        mutableStateOf(if ((order?.discountIdr ?: 0) > 0) order!!.discountIdr.toString() else "")
+    }
 
     val totalCount = draftOrder?.totalItemCount ?: 0
     val subtotal = order?.subtotalIdr ?: 0
+    val liveDiscount = discountInput.filter { it.isDigit() }.toIntOrNull() ?: 0
     val tax = order?.taxIdr ?: 0
-    val total = order?.totalIdr ?: 0
+    val chargesTotal = appliedCharges.sumOf { it.computedAmountIdr }
+    val total = (subtotal - liveDiscount).coerceAtLeast(0) + tax + chargesTotal
 
     Scaffold(
         containerColor = SurfaceBackground,
@@ -96,7 +110,7 @@ fun OrderDetailScreen(
                 title = "Order Detail",
                 onBackClick = {
                     if (order != null) {
-                        onUpdateMeta(order.id, selectedOrderType, customerName, orderNote)
+                        onUpdateMeta(order.id, selectedOrderType, customerName, orderNote, liveDiscount)
                     }
                     onBackClick()
                 },
@@ -122,7 +136,7 @@ fun OrderDetailScreen(
                     Button(
                         onClick = {
                             if (order != null) {
-                                onUpdateMeta(order.id, selectedOrderType, customerName, orderNote)
+                                onUpdateMeta(order.id, selectedOrderType, customerName, orderNote, liveDiscount)
                             }
                             onProceedToPaymentClick()
                         },
@@ -170,7 +184,7 @@ fun OrderDetailScreen(
                         onClick = {
                             selectedOrderType = type
                             if (order != null) {
-                                onUpdateMeta(order.id, type, customerName, orderNote)
+                                onUpdateMeta(order.id, type, customerName, orderNote, liveDiscount)
                             }
                         },
                     )
@@ -192,6 +206,49 @@ fun OrderDetailScreen(
                 placeholder = "e.g. Less ice, extra shot...",
                 leadingIconRes = R.drawable.ic_edit_note,
             )
+
+            PamanKasirLabeledField(
+                label = "Discount (Optional)",
+                value = discountInput,
+                onValueChange = { input -> discountInput = input.filter { it.isDigit() } },
+                placeholder = "0",
+                prefix = "Rp",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+
+            val activeCharges = remember(additionalCharges) { additionalCharges.filter { it.isActive } }
+            if (activeCharges.isNotEmpty() && order != null) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Additional Charges",
+                        color = TextSecondary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        activeCharges.forEach { charge ->
+                            val isApplied = appliedCharges.any { it.chargeId == charge.id }
+                            val rateHint = when (charge.chargeType) {
+                                DbChargeType.FIXED -> formatRupiah(charge.amountValue)
+                                DbChargeType.PERCENTAGE -> {
+                                    val pct = charge.amountValue / 100.0
+                                    if (charge.amountValue % 100 == 0) "${pct.toInt()}%" else "$pct%"
+                                }
+                            }
+                            PamanKasirFilterChip(
+                                label = "${charge.name} ($rateHint)",
+                                selected = isApplied,
+                                onClick = { onToggleOrderCharge(order.id, charge, !isApplied) },
+                            )
+                        }
+                    }
+                }
+            }
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
@@ -238,11 +295,35 @@ fun OrderDetailScreen(
                         value = formatRupiah(subtotal),
                         valueColor = TextPrimary,
                     )
-                    SummaryLineRow(
-                        label = "Tax",
-                        value = formatRupiah(tax),
-                        valueColor = TextSecondary,
-                    )
+                    if (liveDiscount > 0) {
+                        SummaryLineRow(
+                            label = "Discount",
+                            value = "-${formatRupiah(liveDiscount)}",
+                            valueColor = ErrorRed,
+                        )
+                    }
+                    appliedCharges.forEach { charge ->
+                        val label = when (charge.chargeTypeSnapshot) {
+                            DbChargeType.FIXED -> charge.nameSnapshot
+                            DbChargeType.PERCENTAGE -> {
+                                val pct = charge.amountValueSnapshot / 100.0
+                                val pctText = if (charge.amountValueSnapshot % 100 == 0) "${pct.toInt()}%" else "$pct%"
+                                "${charge.nameSnapshot} ($pctText)"
+                            }
+                        }
+                        SummaryLineRow(
+                            label = label,
+                            value = formatRupiah(charge.computedAmountIdr),
+                            valueColor = TextSecondary,
+                        )
+                    }
+                    if (tax > 0) {
+                        SummaryLineRow(
+                            label = "Tax",
+                            value = formatRupiah(tax),
+                            valueColor = TextSecondary,
+                        )
+                    }
                     HorizontalDivider(thickness = 1.dp, color = OutlineBorder)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -312,6 +393,13 @@ private fun OrderLineItemCard(
                 if (!item.variantSummary.isNullOrBlank()) {
                     Text(
                         text = item.variantSummary,
+                        color = TextMuted,
+                        fontSize = 11.sp,
+                    )
+                }
+                if (!item.note.isNullOrBlank()) {
+                    Text(
+                        text = "Note: ${item.note}",
                         color = TextMuted,
                         fontSize = 11.sp,
                     )

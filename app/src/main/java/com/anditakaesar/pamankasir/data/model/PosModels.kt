@@ -32,6 +32,37 @@ enum class DbPaymentMethod(val dbValue: String, val label: String) {
     }
 }
 
+enum class DbChargeType(val dbValue: String, val label: String) {
+    FIXED("fixed", "Fixed Amount (Rp)"),
+    PERCENTAGE("percentage", "Percentage (%)");
+
+    companion object {
+        fun fromDb(value: String): DbChargeType =
+            entries.firstOrNull { it.dbValue == value } ?: PERCENTAGE
+    }
+}
+
+data class AdditionalChargeEntity(
+    val id: Long,
+    val storeId: Long,
+    val name: String,
+    val chargeType: DbChargeType,
+    val amountValue: Int,
+    val isActive: Boolean,
+    val isDefaultApplied: Boolean,
+    val sortOrder: Int,
+)
+
+data class OrderChargeEntity(
+    val id: Long,
+    val orderId: Long,
+    val chargeId: Long?,
+    val nameSnapshot: String,
+    val chargeTypeSnapshot: DbChargeType,
+    val amountValueSnapshot: Int,
+    val computedAmountIdr: Int,
+)
+
 data class StoreEntity(
     val id: Long,
     val name: String,
@@ -89,6 +120,7 @@ data class OrderItemEntity(
     val unitPriceIdr: Int,
     val quantity: Int,
     val lineTotalIdr: Int,
+    val note: String? = null,
 )
 
 data class OrderEntity(
@@ -103,11 +135,14 @@ data class OrderEntity(
     val totalIdr: Int,
     val status: DbOrderStatus,
     val createdAt: String,
+    val discountIdr: Int = 0,
+    val chargesIdr: Int = 0,
 )
 
 data class DraftOrderWithItems(
     val order: OrderEntity,
     val items: List<OrderItemEntity>,
+    val charges: List<OrderChargeEntity> = emptyList(),
 ) {
     val totalItemCount: Int
         get() = items.sumOf { it.quantity }

@@ -56,6 +56,7 @@ import com.anditakaesar.pamankasir.ui.components.PamanKasirBottomBar
 import com.anditakaesar.pamankasir.ui.components.PamanKasirFilterChip
 import com.anditakaesar.pamankasir.ui.components.PamanKasirSearchBar
 import com.anditakaesar.pamankasir.ui.components.PosBottomDestination
+import com.anditakaesar.pamankasir.ui.components.PrintPreviewDialog
 import com.anditakaesar.pamankasir.ui.components.formatRupiah
 import com.anditakaesar.pamankasir.ui.theme.ErrorRed
 import com.anditakaesar.pamankasir.ui.theme.OnPrimaryWhite
@@ -92,14 +93,10 @@ fun OrdersScreen(
     var searchQuery by remember { mutableStateOf("") }
     var selectedFilter by remember { mutableStateOf(OrderFilter.ALL) }
     var activeReceipt by remember { mutableStateOf<ReceiptData?>(null) }
-    var printStatus by remember { mutableStateOf<String?>(null) }
-    var isPrintError by remember { mutableStateOf(false) }
-    var isPrinting by remember { mutableStateOf(false) }
 
     LaunchedEffect(initialReceiptOrderId) {
         if (initialReceiptOrderId != null) {
             activeReceipt = onLoadReceiptData(initialReceiptOrderId)
-            printStatus = null
             onConsumeInitialReceipt()
         }
     }
@@ -205,7 +202,6 @@ fun OrdersScreen(
                             onClick = {
                                 scope.launch {
                                     activeReceipt = onLoadReceiptData(order.orderId)
-                                    printStatus = null
                                 }
                             },
                         )
@@ -216,85 +212,10 @@ fun OrdersScreen(
     }
 
     activeReceipt?.let { receipt ->
-        AlertDialog(
-            onDismissRequest = { if (!isPrinting) activeReceipt = null },
-            containerColor = SurfaceWhite,
-            title = {
-                Text(
-                    text = "Receipt ${receipt.orderNumber}",
-                    color = TextPrimary,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Surface(
-                        color = SurfaceVariantLight,
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(
-                            text = ReceiptFormatter.formatReceiptText(receipt),
-                            color = TextPrimary,
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 11.sp,
-                            lineHeight = 15.sp,
-                            modifier = Modifier.padding(12.dp),
-                        )
-                    }
-                    printStatus?.let { status ->
-                        Text(
-                            text = status,
-                            color = if (isPrintError) ErrorRed else StatusGreen,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        isPrinting = true
-                        printStatus = "Printing..."
-                        isPrintError = false
-                        scope.launch {
-                            onPrintReceipt(receipt)
-                                .onSuccess {
-                                    printStatus = "Printed successfully!"
-                                    isPrintError = false
-                                }
-                                .onFailure { err ->
-                                    printStatus = err.message ?: "Print failed"
-                                    isPrintError = true
-                                }
-                            isPrinting = false
-                        }
-                    },
-                    enabled = !isPrinting,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = PrimaryTeal,
-                        contentColor = OnPrimaryWhite,
-                    ),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_print),
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(if (isPrinting) "Printing..." else "Print Receipt")
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { activeReceipt = null },
-                    enabled = !isPrinting,
-                ) {
-                    Text("Close", color = TextSecondary)
-                }
-            },
+        PrintPreviewDialog(
+            receipt = receipt,
+            onDismiss = { activeReceipt = null },
+            onPrintReceipt = onPrintReceipt,
         )
     }
 }

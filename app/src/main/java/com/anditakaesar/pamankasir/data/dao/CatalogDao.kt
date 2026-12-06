@@ -3,7 +3,9 @@ package com.anditakaesar.pamankasir.data.dao
 import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
 import com.anditakaesar.pamankasir.data.db.PamanKasirDbHelper
+import com.anditakaesar.pamankasir.data.model.AdditionalChargeEntity
 import com.anditakaesar.pamankasir.data.model.CategoryEntity
+import com.anditakaesar.pamankasir.data.model.DbChargeType
 import com.anditakaesar.pamankasir.data.model.MenuWithVariants
 import com.anditakaesar.pamankasir.data.model.VariantGroupWithOptions
 import com.anditakaesar.pamankasir.data.model.VariantOptionEntity
@@ -224,6 +226,115 @@ class CatalogDao(private val dbHelper: PamanKasirDbHelper) {
     fun deleteVariantGroup(groupId: Long) {
         val db = dbHelper.writableDatabase
         db.delete("variant_groups", "id = ?", arrayOf(groupId.toString()))
+    }
+
+    fun upsertCategory(
+        storeId: Long,
+        categoryId: Long?,
+        name: String,
+        sortOrder: Int,
+    ): Long {
+        val cleanName = name.trim()
+        val db = dbHelper.writableDatabase
+        val values = ContentValues().apply {
+            put("store_id", storeId)
+            put("name", cleanName)
+            put("sort_order", sortOrder)
+        }
+        return if (categoryId == null) {
+            db.insertOrThrow("categories", null, values)
+        } else {
+            db.execSQL(
+                "UPDATE categories SET name = ?, sort_order = ?, updated_at = datetime('now', 'localtime') WHERE id = ?",
+                arrayOf(cleanName, sortOrder, categoryId),
+            )
+            categoryId
+        }
+    }
+
+    fun deleteCategory(categoryId: Long) {
+        val db = dbHelper.writableDatabase
+        db.delete("categories", "id = ?", arrayOf(categoryId.toString()))
+    }
+
+    fun getAdditionalCharges(storeId: Long): List<AdditionalChargeEntity> {
+        val db = dbHelper.readableDatabase
+        val result = mutableListOf<AdditionalChargeEntity>()
+        db.rawQuery(
+            """
+            SELECT id, store_id, name, charge_type, amount_value, is_active, is_default_applied, sort_order
+            FROM additional_charges
+            WHERE store_id = ?
+            ORDER BY sort_order ASC, id ASC
+            """.trimIndent(),
+            arrayOf(storeId.toString()),
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                result.add(
+                    AdditionalChargeEntity(
+                        id = cursor.getLong(0),
+                        storeId = cursor.getLong(1),
+                        name = cursor.getString(2),
+                        chargeType = DbChargeType.fromDb(cursor.getString(3)),
+                        amountValue = cursor.getInt(4),
+                        isActive = cursor.getInt(5) == 1,
+                        isDefaultApplied = cursor.getInt(6) == 1,
+                        sortOrder = cursor.getInt(7),
+                    ),
+                )
+            }
+        }
+        return result
+    }
+
+    fun upsertAdditionalCharge(
+        storeId: Long,
+        chargeId: Long?,
+        name: String,
+        chargeType: DbChargeType,
+        amountValue: Int,
+        isActive: Boolean,
+        isDefaultApplied: Boolean,
+        sortOrder: Int,
+    ): Long {
+        val cleanName = name.trim()
+        val db = dbHelper.writableDatabase
+        val values = ContentValues().apply {
+            put("store_id", storeId)
+            put("name", cleanName)
+            put("charge_type", chargeType.dbValue)
+            put("amount_value", amountValue.coerceAtLeast(0))
+            put("is_active", if (isActive) 1 else 0)
+            put("is_default_applied", if (isDefaultApplied) 1 else 0)
+            put("sort_order", sortOrder)
+        }
+        return if (chargeId == null) {
+            db.insertOrThrow("additional_charges", null, values)
+        } else {
+            db.execSQL(
+                """
+                UPDATE additional_charges
+                SET name = ?, charge_type = ?, amount_value = ?, is_active = ?,
+                    is_default_applied = ?, sort_order = ?, updated_at = datetime('now', 'localtime')
+                WHERE id = ?
+                """.trimIndent(),
+                arrayOf(
+                    cleanName,
+                    chargeType.dbValue,
+                    amountValue.coerceAtLeast(0),
+                    if (isActive) 1 else 0,
+                    if (isDefaultApplied) 1 else 0,
+                    sortOrder,
+                    chargeId,
+                ),
+            )
+            chargeId
+        }
+    }
+
+    fun deleteAdditionalCharge(chargeId: Long) {
+        val db = dbHelper.writableDatabase
+        db.delete("additional_charges", "id = ?", arrayOf(chargeId.toString()))
     }
 
     private fun loadOptionsByGroup(db: SQLiteDatabase): Map<Long, List<VariantOptionEntity>> {
