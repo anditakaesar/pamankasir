@@ -41,7 +41,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -57,13 +56,13 @@ import com.anditakaesar.pamankasir.data.model.DraftOrderWithItems
 import com.anditakaesar.pamankasir.data.model.OrderEntity
 import com.anditakaesar.pamankasir.data.model.OrderItemEntity
 import com.anditakaesar.pamankasir.data.model.StoreEntity
-import com.anditakaesar.pamankasir.data.printer.shareReceiptViaWhatsApp
 import com.anditakaesar.pamankasir.data.printer.toReceiptData
 import com.anditakaesar.pamankasir.ui.components.PamanKasirBackTopBar
 import com.anditakaesar.pamankasir.ui.components.PamanKasirFilterChip
 import com.anditakaesar.pamankasir.ui.components.PamanKasirLabeledField
 import com.anditakaesar.pamankasir.ui.components.categoryThumbStyle
 import com.anditakaesar.pamankasir.ui.components.formatRupiah
+import com.anditakaesar.pamankasir.ui.components.rememberWhatsAppShareAction
 import com.anditakaesar.pamankasir.ui.theme.ErrorRed
 import com.anditakaesar.pamankasir.ui.theme.OnPrimaryWhite
 import com.anditakaesar.pamankasir.ui.theme.OutlineBorder
@@ -89,7 +88,7 @@ fun OrderDetailScreen(
     onToggleOrderCharge: (orderId: Long, charge: AdditionalChargeEntity, enabled: Boolean, customAmountIdr: Int?) -> Unit = { _, _, _, _ -> },
     onProceedToPaymentClick: () -> Unit = {},
 ) {
-    val context = LocalContext.current
+    val shareViaWhatsApp = rememberWhatsAppShareAction()
     val order = draftOrder?.order
     val lineItems = draftOrder?.items.orEmpty()
     val appliedCharges = draftOrder?.charges.orEmpty()
@@ -167,8 +166,7 @@ fun OrderDetailScreen(
                                             totalIdr = total,
                                         ),
                                     )
-                                    shareReceiptViaWhatsApp(
-                                        context,
+                                    shareViaWhatsApp(
                                         liveDraft.toReceiptData(store, statusLabel = "UNSETTLED"),
                                     )
                                 }

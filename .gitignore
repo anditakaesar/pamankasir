@@ -13,3 +13,17 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Build outputs & generated artifacts
+build/
+**/build/
+app/release/
+app/prod/
+app/dev/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+*.hprof
+output-metadata.json

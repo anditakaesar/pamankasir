@@ -93,12 +93,35 @@ object ReceiptFormatter {
     fun formatTwoColumns(left: String, right: String): String {
         val cleanLeft = sanitizeAscii(left)
         val cleanRight = sanitizeAscii(right)
-        return if (cleanLeft.length + cleanRight.length + 1 <= LINE_WIDTH) {
+        if (cleanLeft.length + cleanRight.length + 1 <= LINE_WIDTH) {
             val spaces = LINE_WIDTH - cleanLeft.length - cleanRight.length
-            cleanLeft + " ".repeat(spaces) + cleanRight
+            return cleanLeft + " ".repeat(spaces) + cleanRight
+        }
+        val wrappedLeft = wrapLines(cleanLeft, LINE_WIDTH).ifEmpty { listOf("") }
+        val lastLine = wrappedLeft.last()
+        return if (lastLine.length + cleanRight.length + 1 <= LINE_WIDTH) {
+            val spaces = LINE_WIDTH - lastLine.length - cleanRight.length
+            val prefix = wrappedLeft.dropLast(1)
+            (prefix + (lastLine + " ".repeat(spaces) + cleanRight)).joinToString("\n")
         } else {
             val rightPadding = (LINE_WIDTH - cleanRight.length).coerceAtLeast(0)
-            "$cleanLeft\n${" ".repeat(rightPadding)}$cleanRight"
+            wrappedLeft.joinToString("\n") + "\n${" ".repeat(rightPadding)}$cleanRight"
+        }
+    }
+
+    private fun formatReceiptItemLines(item: ReceiptLineItem): List<String> = buildList {
+        wrapLines(item.name, LINE_WIDTH).forEach { add(it) }
+        add(
+            formatTwoColumns(
+                left = "  x${item.quantity}",
+                right = formatRupiah(item.lineTotalIdr),
+            ),
+        )
+        if (!item.variantSummary.isNullOrBlank()) {
+            wrapLines(item.variantSummary, LINE_WIDTH - 2).forEach { add("  $it") }
+        }
+        if (!item.note.isNullOrBlank()) {
+            wrapLines("Note: ${item.note.trim()}", LINE_WIDTH - 2).forEach { add("  $it") }
         }
     }
 
@@ -122,18 +145,7 @@ object ReceiptFormatter {
         }
         appendLine(SEPARATOR)
         receipt.items.forEach { item ->
-            appendLine(
-                formatTwoColumns(
-                    left = "${item.name} x${item.quantity}",
-                    right = formatRupiah(item.lineTotalIdr),
-                ),
-            )
-            if (!item.variantSummary.isNullOrBlank()) {
-                appendLine(sanitizeAscii("  ${item.variantSummary}"))
-            }
-            if (!item.note.isNullOrBlank()) {
-                appendLine(sanitizeAscii("  Note: ${item.note.trim()}"))
-            }
+            formatReceiptItemLines(item).forEach { appendLine(it) }
         }
         appendLine(SEPARATOR)
         if (receipt.discountIdr > 0 || receipt.charges.isNotEmpty()) {
@@ -251,18 +263,7 @@ object ReceiptFormatter {
         writeLine(SEPARATOR)
 
         receipt.items.forEach { item ->
-            writeLine(
-                formatTwoColumns(
-                    left = "${item.name} x${item.quantity}",
-                    right = formatRupiah(item.lineTotalIdr),
-                ),
-            )
-            if (!item.variantSummary.isNullOrBlank()) {
-                writeLine(sanitizeAscii("  ${item.variantSummary}"))
-            }
-            if (!item.note.isNullOrBlank()) {
-                writeLine(sanitizeAscii("  Note: ${item.note.trim()}"))
-            }
+            formatReceiptItemLines(item).forEach { writeLine(it) }
         }
 
         writeLine(SEPARATOR)
@@ -302,26 +303,33 @@ object ReceiptFormatter {
             " ".repeat(leftPad) + line
         }
 
-    private fun wrapLines(input: String): List<String> {
+    private fun wrapLines(input: String, maxWidth: Int = LINE_WIDTH): List<String> {
         val clean = sanitizeAscii(input.trim())
         if (clean.isEmpty()) return emptyList()
-        if (clean.length <= LINE_WIDTH) return listOf(clean)
+        if (clean.length <= maxWidth) return listOf(clean)
         val lines = mutableListOf<String>()
         var current = StringBuilder()
         clean.split(Regex("\\s+")).forEach { word ->
             if (current.isEmpty()) {
-                if (word.length <= LINE_WIDTH) {
+                if (word.length <= maxWidth) {
                     current.append(word)
                 } else {
-                    word.chunked(LINE_WIDTH).forEach { chunk ->
-                        if (chunk.length == LINE_WIDTH) lines.add(chunk) else current = StringBuilder(chunk)
+                    word.chunked(maxWidth).forEach { chunk ->
+                        if (chunk.length == maxWidth) lines.add(chunk) else current = StringBuilder(chunk)
                     }
                 }
-            } else if (current.length + 1 + word.length <= LINE_WIDTH) {
+            } else if (current.length + 1 + word.length <= maxWidth) {
                 current.append(' ').append(word)
             } else {
                 lines.add(current.toString())
-                current = StringBuilder(word.take(LINE_WIDTH))
+                if (word.length <= maxWidth) {
+                    current = StringBuilder(word)
+                } else {
+                    current = StringBuilder()
+                    word.chunked(maxWidth).forEach { chunk ->
+                        if (chunk.length == maxWidth) lines.add(chunk) else current = StringBuilder(chunk)
+                    }
+                }
             }
         }
         if (current.isNotEmpty()) lines.add(current.toString())

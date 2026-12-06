@@ -26,7 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -35,7 +34,6 @@ import androidx.compose.ui.unit.sp
 import com.anditakaesar.pamankasir.R
 import com.anditakaesar.pamankasir.data.printer.ReceiptData
 import com.anditakaesar.pamankasir.data.printer.ReceiptFormatter
-import com.anditakaesar.pamankasir.data.printer.shareReceiptViaWhatsApp
 import com.anditakaesar.pamankasir.ui.theme.ErrorRed
 import com.anditakaesar.pamankasir.ui.theme.OnPrimaryWhite
 import com.anditakaesar.pamankasir.ui.theme.PrimaryTeal
@@ -52,7 +50,7 @@ fun PrintPreviewDialog(
     onDismiss: () -> Unit,
     onPrintReceipt: suspend (ReceiptData) -> Result<Unit>,
 ) {
-    val context = LocalContext.current
+    val shareViaWhatsApp = rememberWhatsAppShareAction()
     val scope = rememberCoroutineScope()
     var printStatus by remember(receipt) { mutableStateOf<String?>(null) }
     var isPrintError by remember(receipt) { mutableStateOf(false) }
@@ -103,7 +101,7 @@ fun PrintPreviewDialog(
                     )
                 }
                 OutlinedButton(
-                    onClick = { shareReceiptViaWhatsApp(context, receipt) },
+                    onClick = { shareViaWhatsApp(receipt) },
                     enabled = !isPrinting,
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.fillMaxWidth(),

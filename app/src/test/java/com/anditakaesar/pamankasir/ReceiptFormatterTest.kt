@@ -34,17 +34,21 @@ class ReceiptFormatterTest {
         assertEquals("Customer: Alex", lines[2])
         assertEquals("Note: Less ice, extra shot", lines[3])
         assertEquals("-".repeat(32), lines[4])
-        assertEquals(32, lines[5].length)
-        assertTrue(lines[5].startsWith("Iced Oat Latte x2"))
-        assertTrue(lines[5].endsWith("Rp 70.000"))
-        assertEquals("  Regular , Oat Milk , Normal", lines[6])
-        assertEquals(32, lines[7].length)
+        assertEquals("Iced Oat Latte", lines[5])
+        assertEquals(32, lines[6].length)
+        assertTrue(lines[6].startsWith("  x2"))
+        assertTrue(lines[6].endsWith("Rp 70.000"))
+        assertEquals("  Regular , Oat Milk , Normal", lines[7])
+        assertEquals("Espresso", lines[8])
         assertEquals(32, lines[9].length)
-        assertTrue(lines[9].startsWith("Grand Total:"))
-        assertTrue(lines[9].endsWith("Rp 95.000"))
-        assertEquals("", lines[10])
-        assertEquals("           Thank you!", lines[11])
-        assertEquals("         by PamanKasir", lines[12])
+        assertTrue(lines[9].startsWith("  x1"))
+        assertTrue(lines[9].endsWith("Rp 25.000"))
+        assertEquals(32, lines[11].length)
+        assertTrue(lines[11].startsWith("Grand Total:"))
+        assertTrue(lines[11].endsWith("Rp 95.000"))
+        assertEquals("", lines[12])
+        assertEquals("           Thank you!", lines[13])
+        assertEquals("         by PamanKasir", lines[14])
     }
 
     @Test
@@ -62,7 +66,7 @@ class ReceiptFormatterTest {
         val text = ReceiptFormatter.formatReceiptText(receipt)
         assertFalse(text.contains("Customer:"))
         assertFalse(text.contains("Note:"))
-        assertEquals(9, text.trimEnd().lines().size)
+        assertEquals(10, text.trimEnd().lines().size)
     }
 
     @Test
@@ -158,5 +162,44 @@ class ReceiptFormatterTest {
         assertTrue(wa.contains("Ongkir: Rp 15.000"))
         assertTrue(wa.contains("*Total: Rp 85.000*"))
         assertTrue(wa.contains("Transfer BCA 1234567890\na/n Kopi & Co."))
+    }
+
+    @Test
+    fun wrapsLongMenuNameVariantsNotesAndChargesWithin32Columns() {
+        val receipt = ReceiptData(
+            storeName = "Kopi & Co.",
+            orderDate = "2026-12-06 18:15",
+            orderNumber = "#ORD-023",
+            subtotalIdr = 120_000,
+            charges = listOf(
+                ReceiptChargeLine("Service & Packaging Charge (10%)", 12_000),
+            ),
+            items = listOf(
+                ReceiptLineItem(
+                    name = "Signature Matcha Strawberry Cheese Latte",
+                    quantity = 2,
+                    lineTotalIdr = 120_000,
+                    variantSummary = "Extra Large • Oat Milk • Less Sugar • Extra Cheese Foam",
+                    note = "Separate ice and pack carefully",
+                ),
+            ),
+            grandTotalIdr = 132_000,
+        )
+
+        val text = ReceiptFormatter.formatReceiptText(receipt)
+        val lines = text.trimEnd().lines()
+
+        lines.forEach { line ->
+            assertTrue("Line exceeds 32 chars: '$line' (${line.length})", line.length <= 32)
+        }
+        assertTrue(lines.contains("Signature Matcha Strawberry"))
+        assertTrue(lines.contains("Cheese Latte"))
+        val qtyPriceLine = lines.first { it.startsWith("  x2") }
+        assertEquals(32, qtyPriceLine.length)
+        assertTrue(qtyPriceLine.endsWith("Rp 120.000"))
+
+        val escPosText = ReceiptFormatter.buildEscPosBytes(receipt).toString(Charsets.US_ASCII)
+        assertTrue(escPosText.contains("Signature Matcha Strawberry\nCheese Latte\n"))
+        assertTrue(escPosText.contains(qtyPriceLine))
     }
 }

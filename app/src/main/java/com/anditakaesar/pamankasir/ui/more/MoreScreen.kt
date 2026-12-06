@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.sp
 import com.anditakaesar.pamankasir.BuildConfig
 import com.anditakaesar.pamankasir.R
 import com.anditakaesar.pamankasir.data.model.StoreEntity
+import com.anditakaesar.pamankasir.data.printer.WhatsAppApp
+import com.anditakaesar.pamankasir.data.printer.loadPreferredWhatsAppApp
 import com.anditakaesar.pamankasir.data.printer.loadWhatsAppTemplate
 import com.anditakaesar.pamankasir.ui.components.PamanKasirBottomBar
 import com.anditakaesar.pamankasir.ui.components.PosBottomDestination
@@ -74,6 +76,13 @@ fun MoreScreen(
 ) {
     val context = LocalContext.current
     val hasWhatsAppTemplate = loadWhatsAppTemplate(context).isNotBlank()
+    val preferredWhatsAppApp = loadPreferredWhatsAppApp(context)
+    val whatsAppSubtitle = buildList {
+        if (preferredWhatsAppApp != WhatsAppApp.ASK) {
+            add(preferredWhatsAppApp.label)
+        }
+        add(if (hasWhatsAppTemplate) "Template configured" else "Add bank account / notes")
+    }.joinToString(" • ")
     val storeSubtitle = if (store != null) {
         "${store.name} • ${store.address}"
     } else {
@@ -157,11 +166,7 @@ fun MoreScreen(
             )
             MoreMenuItemCard(
                 title = "WhatsApp Template",
-                subtitle = if (hasWhatsAppTemplate) {
-                    "Configured • Tap to edit"
-                } else {
-                    "Not configured • Add bank account / notes"
-                },
+                subtitle = whatsAppSubtitle,
                 iconRes = R.drawable.ic_share,
                 iconBg = PrimaryContainerMint,
                 iconTint = OnPrimaryContainerTeal,

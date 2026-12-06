@@ -6,6 +6,22 @@ import android.content.Intent
 
 private const val WHATSAPP_PREFS = "paman_kasir_whatsapp_prefs"
 private const val KEY_EXTRA_INFO = "extra_info"
+private const val KEY_PREFERRED_APP = "preferred_app"
+
+enum class WhatsAppApp(
+    val packageName: String?,
+    val label: String,
+) {
+    ASK(null, "Ask when both installed"),
+    WHATSAPP("com.whatsapp", "WhatsApp"),
+    WHATSAPP_BUSINESS("com.whatsapp.w4b", "WhatsApp Business"),
+    ;
+
+    companion object {
+        fun fromStorageKey(key: String?): WhatsAppApp =
+            entries.firstOrNull { it.name == key } ?: ASK
+    }
+}
 
 fun loadWhatsAppTemplate(context: Context): String =
     context.getSharedPreferences(WHATSAPP_PREFS, Context.MODE_PRIVATE)
@@ -19,7 +35,49 @@ fun saveWhatsAppTemplate(context: Context, template: String) {
         .apply()
 }
 
-fun shareReceiptViaWhatsApp(context: Context, receipt: ReceiptData) {
+fun loadPreferredWhatsAppApp(context: Context): WhatsAppApp =
+    WhatsAppApp.fromStorageKey(
+        context.getSharedPreferences(WHATSAPP_PREFS, Context.MODE_PRIVATE)
+            .getString(KEY_PREFERRED_APP, WhatsAppApp.ASK.name),
+    )
+
+fun savePreferredWhatsAppApp(context: Context, app: WhatsAppApp) {
+    context.getSharedPreferences(WHATSAPP_PREFS, Context.MODE_PRIVATE)
+        .edit()
+        .putString(KEY_PREFERRED_APP, app.name)
+        .apply()
+}
+
+fun getInstalledWhatsAppApps(context: Context): List<WhatsAppApp> {
+    val pm = context.packageManager
+    val probeIntent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+    }
+    return listOf(WhatsAppApp.WHATSAPP, WhatsAppApp.WHATSAPP_BUSINESS).filter { app ->
+        val pkg = app.packageName ?: return@filter false
+        Intent(probeIntent).setPackage(pkg).resolveActivity(pm) != null
+    }
+}
+
+internal fun resolveWhatsAppPackageOrder(preferred: WhatsAppApp): List<String> =
+    when (preferred) {
+        WhatsAppApp.WHATSAPP_BUSINESS -> listOf(
+            WhatsAppApp.WHATSAPP_BUSINESS.packageName!!,
+            WhatsAppApp.WHATSAPP.packageName!!,
+        )
+        WhatsAppApp.WHATSAPP,
+        WhatsAppApp.ASK,
+        -> listOf(
+            WhatsAppApp.WHATSAPP.packageName!!,
+            WhatsAppApp.WHATSAPP_BUSINESS.packageName!!,
+        )
+    }
+
+fun shareReceiptViaWhatsApp(
+    context: Context,
+    receipt: ReceiptData,
+    targetApp: WhatsAppApp? = null,
+) {
     val template = loadWhatsAppTemplate(context)
     val message = ReceiptFormatter.formatWhatsAppText(receipt, template)
     val baseIntent = Intent(Intent.ACTION_SEND).apply {
@@ -27,7 +85,8 @@ fun shareReceiptViaWhatsApp(context: Context, receipt: ReceiptData) {
         putExtra(Intent.EXTRA_TEXT, message)
     }
 
-    for (pkg in listOf("com.whatsapp", "com.whatsapp.w4b")) {
+    val preferred = targetApp ?: loadPreferredWhatsAppApp(context)
+    for (pkg in resolveWhatsAppPackageOrder(preferred)) {
         try {
             val targeted = Intent(baseIntent).setPackage(pkg)
             context.startActivity(targeted)

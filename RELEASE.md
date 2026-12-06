@@ -2,6 +2,19 @@
 
 ---
 
+## v1.4.0 (2026-12-06)
+
+### What's New
+- **WhatsApp Business Support**:
+  - Added `<queries>` visibility for `com.whatsapp` and `com.whatsapp.w4b` on Android 11+.
+  - Added an in-app **WhatsApp / WhatsApp Business** chooser dialog (with an *"Always use this app"* option) when both apps are installed and no default is configured.
+  - Added a **Preferred WhatsApp App** setting (`Ask when both installed`, `WhatsApp`, `WhatsApp Business`) in **More → WhatsApp Template**.
+- **2-Line Thermal Receipt Item Format**:
+  - Updated 32-column (58mm) receipt formatting (`ReceiptFormatter`) to print word-wrapped menu names on the first line(s) and `xQty` + right-aligned price on a dedicated second line so long menu names never break price alignment.
+  - Added clean 32-column word-wrapping for item variants, item notes, and long additional charge labels.
+
+---
+
 ## v1.3.0 (2026-12-06)
 
 ### What's New
