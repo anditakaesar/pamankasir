@@ -242,11 +242,13 @@ class OrderDao(private val dbHelper: PamanKasirDbHelper) {
         orderId: Long,
         charge: AdditionalChargeEntity,
         enabled: Boolean,
+        customAmountIdr: Int? = null,
     ) {
         val db = dbHelper.writableDatabase
         db.beginTransaction()
         try {
             if (enabled) {
+                val amountSnapshot = (customAmountIdr ?: charge.amountValue).coerceAtLeast(0)
                 db.insertWithOnConflict(
                     "order_charges",
                     null,
@@ -255,7 +257,7 @@ class OrderDao(private val dbHelper: PamanKasirDbHelper) {
                         put("charge_id", charge.id)
                         put("name_snapshot", charge.name)
                         put("charge_type_snapshot", charge.chargeType.dbValue)
-                        put("amount_value_snapshot", charge.amountValue)
+                        put("amount_value_snapshot", amountSnapshot)
                         put("computed_amount_idr", 0)
                     },
                     SQLiteDatabase.CONFLICT_REPLACE,
@@ -279,6 +281,7 @@ class OrderDao(private val dbHelper: PamanKasirDbHelper) {
         db.beginTransaction()
         try {
             db.delete("order_items", "order_id = ?", arrayOf(orderId.toString()))
+            db.delete("order_charges", "order_id = ?", arrayOf(orderId.toString()))
             db.update(
                 "orders",
                 ContentValues().apply {
@@ -293,6 +296,7 @@ class OrderDao(private val dbHelper: PamanKasirDbHelper) {
                 "id = ?",
                 arrayOf(orderId.toString()),
             )
+            insertDefaultOrderCharges(db, storeId, orderId)
             recalculateOrderTotals(db, orderId, storeId)
             db.setTransactionSuccessful()
         } finally {
@@ -506,6 +510,22 @@ class OrderDao(private val dbHelper: PamanKasirDbHelper) {
             },
         )
 
+        insertDefaultOrderCharges(db, storeId, newOrderId)
+
+        db.rawQuery(
+            """
+            SELECT id, store_id, order_number, type, customer_name, note,
+                   subtotal_idr, tax_idr, total_idr, status, created_at, discount_idr, charges_idr
+            FROM orders WHERE id = ? LIMIT 1
+            """.trimIndent(),
+            arrayOf(newOrderId.toString()),
+        ).use { cursor ->
+            cursor.moveToFirst()
+            return readOrderEntity(cursor)
+        }
+    }
+
+    private fun insertDefaultOrderCharges(db: SQLiteDatabase, storeId: Long, orderId: Long) {
         db.rawQuery(
             """
             SELECT id, name, charge_type, amount_value
@@ -520,7 +540,7 @@ class OrderDao(private val dbHelper: PamanKasirDbHelper) {
                     "order_charges",
                     null,
                     ContentValues().apply {
-                        put("order_id", newOrderId)
+                        put("order_id", orderId)
                         put("charge_id", cursor.getLong(0))
                         put("name_snapshot", cursor.getString(1))
                         put("charge_type_snapshot", cursor.getString(2))
@@ -529,18 +549,6 @@ class OrderDao(private val dbHelper: PamanKasirDbHelper) {
                     },
                 )
             }
-        }
-
-        db.rawQuery(
-            """
-            SELECT id, store_id, order_number, type, customer_name, note,
-                   subtotal_idr, tax_idr, total_idr, status, created_at, discount_idr, charges_idr
-            FROM orders WHERE id = ? LIMIT 1
-            """.trimIndent(),
-            arrayOf(newOrderId.toString()),
-        ).use { cursor ->
-            cursor.moveToFirst()
-            return readOrderEntity(cursor)
         }
     }
 
@@ -674,7 +682,7 @@ class OrderDao(private val dbHelper: PamanKasirDbHelper) {
                 0
             } else {
                 when (charge.chargeTypeSnapshot) {
-                    DbChargeType.FIXED -> charge.amountValueSnapshot
+                    DbChargeType.FIXED, DbChargeType.VARIABLE -> charge.amountValueSnapshot
                     DbChargeType.PERCENTAGE -> ((subtotal.toLong() * charge.amountValueSnapshot + 5_000L) / 10_000L).toInt()
                 }
             }
@@ -708,7 +716,7 @@ class OrderDao(private val dbHelper: PamanKasirDbHelper) {
         type: DbChargeType,
         amountValue: Int,
     ): String = when (type) {
-        DbChargeType.FIXED -> name
+        DbChargeType.FIXED, DbChargeType.VARIABLE -> name
         DbChargeType.PERCENTAGE -> {
             val pct = amountValue / 100.0
             val pctText = if (amountValue % 100 == 0) "${pct.toInt()}%" else "$pct%"

@@ -74,6 +74,8 @@ class PamanKasirDbHelper(
                 name TEXT NOT NULL,
                 is_required INTEGER NOT NULL DEFAULT 0,
                 allow_multiple INTEGER NOT NULL DEFAULT 0,
+                min_select INTEGER NOT NULL DEFAULT 0,
+                max_select INTEGER,
                 created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
                 updated_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
                 FOREIGN KEY (store_id) REFERENCES stores(id) ON DELETE CASCADE,
@@ -270,6 +272,17 @@ class PamanKasirDbHelper(
             )
             db.execSQL("CREATE INDEX IF NOT EXISTS idx_order_charges_order ON order_charges(order_id)")
         }
+        if (oldVersion < 4) {
+            db.execSQL("ALTER TABLE variant_groups ADD COLUMN min_select INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE variant_groups ADD COLUMN max_select INTEGER")
+            db.execSQL(
+                """
+                UPDATE variant_groups
+                SET min_select = CASE WHEN is_required = 1 THEN 1 ELSE 0 END,
+                    max_select = CASE WHEN allow_multiple = 1 THEN NULL ELSE 1 END
+                """.trimIndent(),
+            )
+        }
     }
 
     private fun seedInitialData(db: SQLiteDatabase) {
@@ -289,15 +302,15 @@ class PamanKasirDbHelper(
         val teaId = insertCategory(db, storeId, "Tea", 2)
         val bakeryId = insertCategory(db, storeId, "Bakery", 3)
 
-        val cupSizeGroupId = insertVariantGroup(db, storeId, "Cup Size", isRequired = true)
+        val cupSizeGroupId = insertVariantGroup(db, storeId, "Cup Size", minSelect = 1, maxSelect = 1)
         insertVariantOption(db, cupSizeGroupId, "Regular", 0, 1)
         insertVariantOption(db, cupSizeGroupId, "Large", 6_000, 2)
 
-        val milkGroupId = insertVariantGroup(db, storeId, "Milk Option", isRequired = false)
+        val milkGroupId = insertVariantGroup(db, storeId, "Milk Option", minSelect = 0, maxSelect = 1)
         insertVariantOption(db, milkGroupId, "Whole Milk", 0, 1)
         insertVariantOption(db, milkGroupId, "Oat Milk", 5_000, 2)
 
-        val sugarGroupId = insertVariantGroup(db, storeId, "Sugar Level", isRequired = false)
+        val sugarGroupId = insertVariantGroup(db, storeId, "Sugar Level", minSelect = 0, maxSelect = 1)
         insertVariantOption(db, sugarGroupId, "Normal", 0, 1)
         insertVariantOption(db, sugarGroupId, "Less Sugar", 0, 2)
         insertVariantOption(db, sugarGroupId, "No Sugar", 0, 3)
@@ -335,15 +348,22 @@ class PamanKasirDbHelper(
         db: SQLiteDatabase,
         storeId: Long,
         name: String,
-        isRequired: Boolean,
+        minSelect: Int,
+        maxSelect: Int?,
     ): Long = db.insert(
         "variant_groups",
         null,
         ContentValues().apply {
             put("store_id", storeId)
             put("name", name)
-            put("is_required", if (isRequired) 1 else 0)
-            put("allow_multiple", 0)
+            put("is_required", if (minSelect > 0) 1 else 0)
+            put("allow_multiple", if (maxSelect == null || maxSelect > 1) 1 else 0)
+            put("min_select", minSelect)
+            if (maxSelect != null) {
+                put("max_select", maxSelect)
+            } else {
+                putNull("max_select")
+            }
         },
     )
 
@@ -396,6 +416,6 @@ class PamanKasirDbHelper(
 
     companion object {
         private const val DATABASE_NAME = "paman_kasir.db"
-        private const val DATABASE_VERSION = 3
+        private const val DATABASE_VERSION = 4
     }
 }

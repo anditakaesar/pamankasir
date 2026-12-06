@@ -34,7 +34,8 @@ enum class DbPaymentMethod(val dbValue: String, val label: String) {
 
 enum class DbChargeType(val dbValue: String, val label: String) {
     FIXED("fixed", "Fixed Amount (Rp)"),
-    PERCENTAGE("percentage", "Percentage (%)");
+    PERCENTAGE("percentage", "Percentage (%)"),
+    VARIABLE("variable", "Open Amount (Rp)");
 
     companion object {
         fun fromDb(value: String): DbChargeType =
@@ -91,11 +92,24 @@ data class VariantGroupWithOptions(
     val id: Long,
     val storeId: Long,
     val name: String,
-    val isRequired: Boolean,
-    val allowMultiple: Boolean,
+    val minSelect: Int = 0,
+    val maxSelect: Int? = 1,
     val options: List<VariantOptionEntity>,
     val attachedMenuCount: Int = 0,
-)
+) {
+    val isRequired: Boolean get() = minSelect > 0
+    val allowMultiple: Boolean get() = maxSelect == null || maxSelect > 1
+
+    fun selectionRuleSummary(): String = when {
+        minSelect == 0 && maxSelect == 1 -> "Optional • 0–1"
+        minSelect == 1 && maxSelect == 1 -> "Required • 1"
+        minSelect == 0 && maxSelect == null -> "Optional • Multiple"
+        minSelect > 0 && maxSelect == null -> "Required • Min $minSelect"
+        maxSelect != null && minSelect == maxSelect -> "Required • Pick $minSelect"
+        maxSelect != null && minSelect == 0 -> "Optional • Up to $maxSelect"
+        else -> "Pick $minSelect–$maxSelect"
+    }
+}
 
 data class MenuWithVariants(
     val id: Long,

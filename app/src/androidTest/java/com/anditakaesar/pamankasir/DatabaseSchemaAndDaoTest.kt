@@ -62,7 +62,7 @@ class DatabaseSchemaAndDaoTest {
         assertEquals(3, draft.totalItemCount)
         assertEquals(35_000 * 2 + 41_000, draft.order.totalIdr)
 
-        orderDao.updateDraftOrderMeta(draft.order.id, DbOrderType.TAKEAWAY, "Alex", "Less ice")
+        orderDao.updateDraftOrderMeta(store.id, draft.order.id, DbOrderType.TAKEAWAY, "Alex", "Less ice")
         orderDao.completePayment(store.id, draft.order.id, DbPaymentMethod.CASH, 150_000)
 
         val paidOrders = orderDao.getPaidOrders(store.id)
@@ -88,5 +88,57 @@ class DatabaseSchemaAndDaoTest {
             assertEquals("Iced Oat Latte", cursor.getString(1))
         }
         assertNull(orderDao.getDraftOrderWithItems(store.id).items.firstOrNull())
+    }
+
+    @Test
+    fun variantGroupMinMaxRulesAndMultiSelectCartItem() {
+        val store = storeDao.getStore()
+        val toppingsId = catalogDao.upsertVariantGroupWithOptions(
+            storeId = store.id,
+            groupId = null,
+            name = "Toppings",
+            minSelect = 1,
+            maxSelect = 2,
+            options = listOf(
+                "Boba" to 5_000,
+                "Jelly" to 4_000,
+                "Cheese Foam" to 6_000,
+            ),
+        )
+        val unlimitedId = catalogDao.upsertVariantGroupWithOptions(
+            storeId = store.id,
+            groupId = null,
+            name = "Add-ons",
+            minSelect = 0,
+            maxSelect = null,
+            options = listOf("Extra Shot" to 7_000),
+        )
+
+        val groups = catalogDao.getVariantGroupsWithOptions(store.id)
+        val toppings = groups.first { it.id == toppingsId }
+        assertEquals(1, toppings.minSelect)
+        assertEquals(2, toppings.maxSelect)
+        assertTrue(toppings.isRequired)
+        assertTrue(toppings.allowMultiple)
+
+        val addons = groups.first { it.id == unlimitedId }
+        assertEquals(0, addons.minSelect)
+        assertNull(addons.maxSelect)
+        assertTrue(!addons.isRequired)
+        assertTrue(addons.allowMultiple)
+
+        val latte = catalogDao.getMenusWithVariants(store.id).first { it.name == "Iced Oat Latte" }
+        val boba = toppings.options.first { it.name == "Boba" }
+        val jelly = toppings.options.first { it.name == "Jelly" }
+        orderDao.addOrIncrementCartItem(
+            storeId = store.id,
+            menu = latte,
+            selectedOptions = listOf("Toppings" to boba, "Toppings" to jelly),
+            quantity = 1,
+        )
+        val draft = orderDao.getDraftOrderWithItems(store.id)
+        assertEquals(1, draft.items.size)
+        assertEquals(35_000 + 5_000 + 4_000, draft.items.first().unitPriceIdr)
+        assertEquals("Boba • Jelly", draft.items.first().variantSummary)
     }
 }

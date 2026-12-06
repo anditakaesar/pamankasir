@@ -32,6 +32,7 @@ import com.anditakaesar.pamankasir.ui.more.LegalDocumentScreen
 import com.anditakaesar.pamankasir.ui.more.MoreScreen
 import com.anditakaesar.pamankasir.ui.more.PrinterSettingsScreen
 import com.anditakaesar.pamankasir.ui.more.StoreDetailScreen
+import com.anditakaesar.pamankasir.ui.more.WhatsAppTemplateScreen
 import com.anditakaesar.pamankasir.ui.order.OrderDetailScreen
 import com.anditakaesar.pamankasir.ui.order.PaymentScreen
 import com.anditakaesar.pamankasir.ui.orders.OrdersScreen
@@ -52,6 +53,7 @@ private enum class AppRoute {
     MORE,
     STORE_DETAIL,
     PRINTER_SETTINGS,
+    WHATSAPP_TEMPLATE,
     ADDITIONAL_CHARGES,
     EDIT_CHARGE,
     LICENSE,
@@ -137,6 +139,7 @@ private fun PamanKasirApp() {
         )
         AppRoute.ORDER_DETAIL -> OrderDetailScreen(
             draftOrder = draftOrder,
+            store = store,
             additionalCharges = additionalCharges,
             onBackClick = ::pop,
             onUpdateItemQuantity = appState::updateOrderItemQuantity,
@@ -214,8 +217,8 @@ private fun PamanKasirApp() {
             onDeleteClick = { groupId ->
                 appState.deleteVariantGroup(groupId) { pop() }
             },
-            onSaveClick = { groupId, name, options ->
-                appState.saveVariantGroup(groupId, name, options) { pop() }
+            onSaveClick = { groupId, name, minSelect, maxSelect, options ->
+                appState.saveVariantGroup(groupId, name, minSelect, maxSelect, options) { pop() }
             },
         )
         AppRoute.CATEGORIES -> CategoriesScreen(
@@ -240,6 +243,7 @@ private fun PamanKasirApp() {
             onCategoriesClick = { push(AppRoute.CATEGORIES) },
             onMenuVariantsClick = { push(AppRoute.VARIANTS) },
             onPrinterSettingsClick = { push(AppRoute.PRINTER_SETTINGS) },
+            onWhatsAppTemplateClick = { push(AppRoute.WHATSAPP_TEMPLATE) },
             onAdditionalChargesClick = { push(AppRoute.ADDITIONAL_CHARGES) },
             onLicenseClick = { push(AppRoute.LICENSE) },
             onEulaClick = { push(AppRoute.EULA) },
@@ -285,6 +289,9 @@ private fun PamanKasirApp() {
         AppRoute.PRINTER_SETTINGS -> PrinterSettingsScreen(
             storeName = store?.name ?: "Kopi & Co.",
             printerManager = printerManager,
+            onBackClick = ::pop,
+        )
+        AppRoute.WHATSAPP_TEMPLATE -> WhatsAppTemplateScreen(
             onBackClick = ::pop,
         )
         AppRoute.LICENSE -> LegalDocumentScreen(

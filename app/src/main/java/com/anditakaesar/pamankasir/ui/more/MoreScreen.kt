@@ -32,12 +32,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.anditakaesar.pamankasir.BuildConfig
 import com.anditakaesar.pamankasir.R
 import com.anditakaesar.pamankasir.data.model.StoreEntity
+import com.anditakaesar.pamankasir.data.printer.loadWhatsAppTemplate
 import com.anditakaesar.pamankasir.ui.components.PamanKasirBottomBar
 import com.anditakaesar.pamankasir.ui.components.PosBottomDestination
 import com.anditakaesar.pamankasir.ui.theme.OnPrimaryContainerTeal
@@ -65,10 +67,13 @@ fun MoreScreen(
     onCategoriesClick: () -> Unit = {},
     onMenuVariantsClick: () -> Unit = {},
     onPrinterSettingsClick: () -> Unit = {},
+    onWhatsAppTemplateClick: () -> Unit = {},
     onAdditionalChargesClick: () -> Unit = {},
     onLicenseClick: () -> Unit = {},
     onEulaClick: () -> Unit = {},
 ) {
+    val context = LocalContext.current
+    val hasWhatsAppTemplate = loadWhatsAppTemplate(context).isNotBlank()
     val storeSubtitle = if (store != null) {
         "${store.name} • ${store.address}"
     } else {
@@ -149,6 +154,18 @@ fun MoreScreen(
                 iconBg = PrimaryContainerMint,
                 iconTint = OnPrimaryContainerTeal,
                 onClick = onPrinterSettingsClick,
+            )
+            MoreMenuItemCard(
+                title = "WhatsApp Template",
+                subtitle = if (hasWhatsAppTemplate) {
+                    "Configured • Tap to edit"
+                } else {
+                    "Not configured • Add bank account / notes"
+                },
+                iconRes = R.drawable.ic_share,
+                iconBg = PrimaryContainerMint,
+                iconTint = OnPrimaryContainerTeal,
+                onClick = onWhatsAppTemplateClick,
             )
             MoreMenuItemCard(
                 title = "Additional Charges",

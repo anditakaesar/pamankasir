@@ -122,4 +122,41 @@ class ReceiptFormatterTest {
         assertTrue(text.contains("Packaging Fee:"))
         assertTrue(text.contains("Grand Total:"))
     }
+
+    @Test
+    fun formatsWhatsAppMessageWithChargesAndNotes() {
+        val receipt = ReceiptData(
+            storeName = "Kopi & Co.",
+            orderDate = "2026-12-06 12:00",
+            orderNumber = "#ORD-022",
+            customerName = "Alex",
+            statusLabel = "UNSETTLED",
+            subtotalIdr = 70_000,
+            charges = listOf(ReceiptChargeLine("Ongkir", 15_000)),
+            items = listOf(
+                ReceiptLineItem(
+                    name = "Iced Oat Latte",
+                    quantity = 2,
+                    lineTotalIdr = 70_000,
+                    variantSummary = "Large • Oat Milk",
+                    note = "Less ice",
+                ),
+            ),
+            grandTotalIdr = 85_000,
+        )
+
+        val wa = ReceiptFormatter.formatWhatsAppText(
+            receipt,
+            extraInfo = "Transfer BCA 1234567890\na/n Kopi & Co.",
+        )
+        assertTrue(wa.contains("*Kopi & Co.*"))
+        assertTrue(wa.contains("*Order #ORD-022* (UNSETTLED)"))
+        assertTrue(wa.contains("Customer: Alex"))
+        assertTrue(wa.contains("• 2x Iced Oat Latte — Rp 70.000"))
+        assertTrue(wa.contains("  _Large • Oat Milk_"))
+        assertTrue(wa.contains("  _Note: Less ice_"))
+        assertTrue(wa.contains("Ongkir: Rp 15.000"))
+        assertTrue(wa.contains("*Total: Rp 85.000*"))
+        assertTrue(wa.contains("Transfer BCA 1234567890\na/n Kopi & Co."))
+    }
 }

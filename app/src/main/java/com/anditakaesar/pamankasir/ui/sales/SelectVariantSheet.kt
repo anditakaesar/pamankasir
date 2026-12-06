@@ -10,12 +10,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -88,18 +90,16 @@ fun SelectVariantSheetContent(
 ) {
     val thumbStyle = categoryThumbStyle(menu.categoryName)
     val selectedByGroup = remember(menu.id) {
-        mutableStateMapOf<Long, VariantOptionEntity>().apply {
-            menu.variantGroups.forEach { group ->
-                group.options.firstOrNull()?.let { firstOption ->
-                    put(group.id, firstOption)
-                }
-            }
-        }
+        mutableStateMapOf<Long, List<VariantOptionEntity>>()
     }
     var quantity by remember(menu.id) { mutableIntStateOf(1) }
 
-    val selectedPairs = menu.variantGroups.mapNotNull { group ->
-        selectedByGroup[group.id]?.let { option -> group.name to option }
+    val selectedPairs = menu.variantGroups.flatMap { group ->
+        selectedByGroup[group.id].orEmpty().map { option -> group.name to option }
+    }
+    val isSelectionValid = menu.variantGroups.all { group ->
+        val count = selectedByGroup[group.id].orEmpty().size
+        count >= group.minSelect && (group.maxSelect == null || count <= group.maxSelect)
     }
     val unitPrice = menu.priceIdr + selectedPairs.sumOf { it.second.additionalPriceIdr }
     val totalPrice = unitPrice * quantity
@@ -108,6 +108,8 @@ fun SelectVariantSheetContent(
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
+            .imePadding()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
             .padding(bottom = 16.dp),
     ) {
@@ -170,8 +172,27 @@ fun SelectVariantSheetContent(
             if (index > 0) Spacer(modifier = Modifier.height(12.dp))
             VariantChoiceGroup(
                 group = group,
-                selectedOption = selectedByGroup[group.id],
-                onSelect = { option -> selectedByGroup[group.id] = option },
+                selectedOptions = selectedByGroup[group.id].orEmpty(),
+                onToggleOption = { option ->
+                    val current = selectedByGroup[group.id].orEmpty()
+                    val isSelected = current.any { it.id == option.id }
+                    val updated = if (group.maxSelect == 1) {
+                        if (isSelected) {
+                            if (group.minSelect == 0) emptyList() else current
+                        } else {
+                            listOf(option)
+                        }
+                    } else {
+                        if (isSelected) {
+                            current.filterNot { it.id == option.id }
+                        } else if (group.maxSelect == null || current.size < group.maxSelect) {
+                            current + option
+                        } else {
+                            current
+                        }
+                    }
+                    selectedByGroup[group.id] = updated
+                },
             )
         }
 
@@ -229,6 +250,7 @@ fun SelectVariantSheetContent(
 
             Button(
                 onClick = { onConfirmAdd(selectedPairs, quantity, itemNote.trim().takeIf { it.isNotEmpty() }) },
+                enabled = isSelectionValid,
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = PrimaryTeal,
@@ -251,12 +273,14 @@ fun SelectVariantSheetContent(
 @Composable
 private fun VariantChoiceGroup(
     group: VariantGroupWithOptions,
-    selectedOption: VariantOptionEntity?,
-    onSelect: (VariantOptionEntity) -> Unit,
+    selectedOptions: List<VariantOptionEntity>,
+    onToggleOption: (VariantOptionEntity) -> Unit,
 ) {
+    val selectedIds = selectedOptions.map { it.id }.toSet()
+    val headerLabel = buildGroupHeaderLabel(group, selectedOptions.size)
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
-            text = if (group.isRequired) "${group.name} • Required" else group.name,
+            text = headerLabel,
             color = TextPrimary,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
@@ -276,12 +300,27 @@ private fun VariantChoiceGroup(
                 }
                 PamanKasirFilterChip(
                     label = label,
-                    selected = option.id == selectedOption?.id,
-                    onClick = { onSelect(option) },
+                    selected = option.id in selectedIds,
+                    onClick = { onToggleOption(option) },
                 )
             }
         }
     }
+}
+
+private fun buildGroupHeaderLabel(group: VariantGroupWithOptions, selectedCount: Int): String {
+    val suffix = when {
+        group.minSelect == 0 && group.maxSelect == 1 -> "Optional"
+        group.minSelect == 1 && group.maxSelect == 1 -> "Required"
+        group.minSelect == 0 && group.maxSelect == null -> "Optional • Multiple"
+        group.minSelect > 0 && group.maxSelect == null -> "Min ${group.minSelect} ($selectedCount selected)"
+        group.maxSelect != null && group.minSelect == group.maxSelect ->
+            "Pick ${group.minSelect} ($selectedCount/${group.minSelect})"
+        group.maxSelect != null && group.minSelect == 0 ->
+            "Up to ${group.maxSelect} ($selectedCount/${group.maxSelect})"
+        else -> "Pick ${group.minSelect}–${group.maxSelect} ($selectedCount/${group.maxSelect})"
+    }
+    return "${group.name} • $suffix"
 }
 
 @Preview(showBackground = true, widthDp = 390)
@@ -304,8 +343,8 @@ private fun SelectVariantSheetContentPreview() {
                             id = 1,
                             storeId = 1,
                             name = "Cup Size",
-                            isRequired = true,
-                            allowMultiple = false,
+                            minSelect = 1,
+                            maxSelect = 1,
                             options = listOf(
                                 VariantOptionEntity(1, 1, "Regular", 0, 1),
                                 VariantOptionEntity(2, 1, "Large", 6_000, 2),

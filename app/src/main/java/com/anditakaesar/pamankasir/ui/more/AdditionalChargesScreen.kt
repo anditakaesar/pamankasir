@@ -192,6 +192,11 @@ private fun ChargeCard(
             val pctStr = if (charge.amountValue % 100 == 0) "${pct.toInt()}%" else "$pct%"
             "Percentage • $pctStr of subtotal"
         }
+        DbChargeType.VARIABLE -> if (charge.amountValue > 0) {
+            "Open • Default ${formatRupiah(charge.amountValue)}"
+        } else {
+            "Open • Entered per order"
+        }
     }
     val modeLabel = when {
         !charge.isActive -> "Inactive"

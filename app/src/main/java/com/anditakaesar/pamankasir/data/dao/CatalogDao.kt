@@ -40,7 +40,7 @@ class CatalogDao(private val dbHelper: PamanKasirDbHelper) {
 
         val groups = mutableListOf<VariantGroupWithOptions>()
         db.rawQuery(
-            "SELECT id, store_id, name, is_required, allow_multiple FROM variant_groups WHERE store_id = ? ORDER BY id ASC",
+            "SELECT id, store_id, name, min_select, max_select FROM variant_groups WHERE store_id = ? ORDER BY id ASC",
             arrayOf(storeId.toString()),
         ).use { cursor ->
             while (cursor.moveToNext()) {
@@ -50,8 +50,8 @@ class CatalogDao(private val dbHelper: PamanKasirDbHelper) {
                         id = id,
                         storeId = cursor.getLong(1),
                         name = cursor.getString(2),
-                        isRequired = cursor.getInt(3) == 1,
-                        allowMultiple = cursor.getInt(4) == 1,
+                        minSelect = cursor.getInt(3),
+                        maxSelect = if (cursor.isNull(4)) null else cursor.getInt(4),
                         options = optionsByGroup[id].orEmpty(),
                         attachedMenuCount = attachedCounts[id] ?: 0,
                     ),
@@ -183,6 +183,8 @@ class CatalogDao(private val dbHelper: PamanKasirDbHelper) {
         storeId: Long,
         groupId: Long?,
         name: String,
+        minSelect: Int = 0,
+        maxSelect: Int? = 1,
         options: List<Pair<String, Int>>,
     ): Long {
         val db = dbHelper.writableDatabase
@@ -191,6 +193,14 @@ class CatalogDao(private val dbHelper: PamanKasirDbHelper) {
             val values = ContentValues().apply {
                 put("store_id", storeId)
                 put("name", name.trim())
+                put("is_required", if (minSelect > 0) 1 else 0)
+                put("allow_multiple", if (maxSelect == null || maxSelect > 1) 1 else 0)
+                put("min_select", minSelect)
+                if (maxSelect != null) {
+                    put("max_select", maxSelect)
+                } else {
+                    putNull("max_select")
+                }
             }
 
             val targetGroupId = if (groupId == null) {

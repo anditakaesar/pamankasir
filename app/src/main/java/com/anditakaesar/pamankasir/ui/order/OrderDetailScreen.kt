@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,13 +22,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -50,6 +56,9 @@ import com.anditakaesar.pamankasir.data.model.DbOrderType
 import com.anditakaesar.pamankasir.data.model.DraftOrderWithItems
 import com.anditakaesar.pamankasir.data.model.OrderEntity
 import com.anditakaesar.pamankasir.data.model.OrderItemEntity
+import com.anditakaesar.pamankasir.data.model.StoreEntity
+import com.anditakaesar.pamankasir.data.printer.shareReceiptViaWhatsApp
+import com.anditakaesar.pamankasir.data.printer.toReceiptData
 import com.anditakaesar.pamankasir.ui.components.PamanKasirBackTopBar
 import com.anditakaesar.pamankasir.ui.components.PamanKasirFilterChip
 import com.anditakaesar.pamankasir.ui.components.PamanKasirLabeledField
@@ -71,17 +80,21 @@ import com.anditakaesar.pamankasir.ui.theme.TextSecondary
 @Composable
 fun OrderDetailScreen(
     draftOrder: DraftOrderWithItems?,
+    store: StoreEntity? = null,
     additionalCharges: List<AdditionalChargeEntity> = emptyList(),
     onBackClick: () -> Unit = {},
     onUpdateItemQuantity: (orderItemId: Long, newQuantity: Int) -> Unit = { _, _ -> },
     onClearCart: () -> Unit = {},
     onUpdateMeta: (orderId: Long, type: DbOrderType, customerName: String, note: String, discountIdr: Int) -> Unit = { _, _, _, _, _ -> },
-    onToggleOrderCharge: (orderId: Long, charge: AdditionalChargeEntity, enabled: Boolean) -> Unit = { _, _, _ -> },
+    onToggleOrderCharge: (orderId: Long, charge: AdditionalChargeEntity, enabled: Boolean, customAmountIdr: Int?) -> Unit = { _, _, _, _ -> },
     onProceedToPaymentClick: () -> Unit = {},
 ) {
+    val context = LocalContext.current
     val order = draftOrder?.order
     val lineItems = draftOrder?.items.orEmpty()
     val appliedCharges = draftOrder?.charges.orEmpty()
+    var editingVariableCharge by remember { mutableStateOf<AdditionalChargeEntity?>(null) }
+    var variableAmountInput by remember { mutableStateOf("") }
 
     var selectedOrderType by remember(order?.id, order?.type) {
         mutableStateOf(order?.type ?: DbOrderType.DINE_IN)
@@ -133,36 +146,80 @@ fun OrderDetailScreen(
             Surface(color = SurfaceWhite) {
                 Column {
                     HorizontalDivider(thickness = 1.dp, color = OutlineBorder)
-                    Button(
-                        onClick = {
-                            if (order != null) {
-                                onUpdateMeta(order.id, selectedOrderType, customerName, orderNote, liveDiscount)
-                            }
-                            onProceedToPaymentClick()
-                        },
-                        enabled = lineItems.isNotEmpty(),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = PrimaryTeal,
-                            contentColor = OnPrimaryWhite,
-                        ),
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .navigationBarsPadding()
-                            .padding(horizontal = 16.dp, vertical = 14.dp)
-                            .height(50.dp),
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_payments),
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Proceed to Payment • ${formatRupiah(total)}",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
+                        OutlinedButton(
+                            onClick = {
+                                if (draftOrder != null && order != null) {
+                                    onUpdateMeta(order.id, selectedOrderType, customerName, orderNote, liveDiscount)
+                                    val liveDraft = draftOrder.copy(
+                                        order = order.copy(
+                                            type = selectedOrderType,
+                                            customerName = customerName.trim().takeIf { it.isNotEmpty() },
+                                            note = orderNote.trim().takeIf { it.isNotEmpty() },
+                                            discountIdr = liveDiscount,
+                                            totalIdr = total,
+                                        ),
+                                    )
+                                    shareReceiptViaWhatsApp(
+                                        context,
+                                        liveDraft.toReceiptData(store, statusLabel = "UNSETTLED"),
+                                    )
+                                }
+                            },
+                            enabled = lineItems.isNotEmpty(),
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, OutlineBorder),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = PrimaryTeal),
+                            modifier = Modifier.height(50.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_share),
+                                contentDescription = "Share via WhatsApp",
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "WhatsApp",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                        Button(
+                            onClick = {
+                                if (order != null) {
+                                    onUpdateMeta(order.id, selectedOrderType, customerName, orderNote, liveDiscount)
+                                }
+                                onProceedToPaymentClick()
+                            },
+                            enabled = lineItems.isNotEmpty(),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = PrimaryTeal,
+                                contentColor = OnPrimaryWhite,
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(50.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_payments),
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Pay • ${formatRupiah(total)}",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
                     }
                 }
             }
@@ -172,6 +229,8 @@ fun OrderDetailScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(contentPadding)
+                .consumeWindowInsets(contentPadding)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -232,18 +291,35 @@ fun OrderDetailScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         activeCharges.forEach { charge ->
-                            val isApplied = appliedCharges.any { it.chargeId == charge.id }
+                            val applied = appliedCharges.firstOrNull { it.chargeId == charge.id }
+                            val isApplied = applied != null
                             val rateHint = when (charge.chargeType) {
                                 DbChargeType.FIXED -> formatRupiah(charge.amountValue)
                                 DbChargeType.PERCENTAGE -> {
                                     val pct = charge.amountValue / 100.0
                                     if (charge.amountValue % 100 == 0) "${pct.toInt()}%" else "$pct%"
                                 }
+                                DbChargeType.VARIABLE -> if (applied != null) {
+                                    formatRupiah(applied.computedAmountIdr)
+                                } else {
+                                    "Enter Rp"
+                                }
                             }
                             PamanKasirFilterChip(
                                 label = "${charge.name} ($rateHint)",
                                 selected = isApplied,
-                                onClick = { onToggleOrderCharge(order.id, charge, !isApplied) },
+                                onClick = {
+                                    if (charge.chargeType == DbChargeType.VARIABLE) {
+                                        variableAmountInput = when {
+                                            applied != null -> applied.amountValueSnapshot.toString()
+                                            charge.amountValue > 0 -> charge.amountValue.toString()
+                                            else -> ""
+                                        }
+                                        editingVariableCharge = charge
+                                    } else {
+                                        onToggleOrderCharge(order.id, charge, !isApplied, null)
+                                    }
+                                },
                             )
                         }
                     }
@@ -304,7 +380,7 @@ fun OrderDetailScreen(
                     }
                     appliedCharges.forEach { charge ->
                         val label = when (charge.chargeTypeSnapshot) {
-                            DbChargeType.FIXED -> charge.nameSnapshot
+                            DbChargeType.FIXED, DbChargeType.VARIABLE -> charge.nameSnapshot
                             DbChargeType.PERCENTAGE -> {
                                 val pct = charge.amountValueSnapshot / 100.0
                                 val pctText = if (charge.amountValueSnapshot % 100 == 0) "${pct.toInt()}%" else "$pct%"
@@ -346,6 +422,66 @@ fun OrderDetailScreen(
                 }
             }
         }
+    }
+
+    val targetVariableCharge = editingVariableCharge
+    if (targetVariableCharge != null && order != null) {
+        val existingApplied = appliedCharges.firstOrNull { it.chargeId == targetVariableCharge.id }
+        val parsedAmount = variableAmountInput.filter { it.isDigit() }.toIntOrNull()
+        AlertDialog(
+            onDismissRequest = { editingVariableCharge = null },
+            containerColor = SurfaceWhite,
+            title = {
+                Text(
+                    text = targetVariableCharge.name,
+                    color = TextPrimary,
+                    fontWeight = FontWeight.Bold,
+                )
+            },
+            text = {
+                PamanKasirLabeledField(
+                    label = "Amount (IDR)",
+                    value = variableAmountInput,
+                    onValueChange = { input -> variableAmountInput = input.filter { it.isDigit() } },
+                    placeholder = "e.g. 15000",
+                    prefix = "Rp",
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (parsedAmount != null) {
+                            onToggleOrderCharge(order.id, targetVariableCharge, true, parsedAmount)
+                            editingVariableCharge = null
+                        }
+                    },
+                    enabled = parsedAmount != null,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = PrimaryTeal,
+                        contentColor = OnPrimaryWhite,
+                    ),
+                ) {
+                    Text(if (existingApplied != null) "Update" else "Apply")
+                }
+            },
+            dismissButton = {
+                if (existingApplied != null) {
+                    TextButton(
+                        onClick = {
+                            onToggleOrderCharge(order.id, targetVariableCharge, false, null)
+                            editingVariableCharge = null
+                        },
+                    ) {
+                        Text("Remove", color = ErrorRed)
+                    }
+                } else {
+                    TextButton(onClick = { editingVariableCharge = null }) {
+                        Text("Cancel", color = TextSecondary)
+                    }
+                }
+            },
+        )
     }
 }
 

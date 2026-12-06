@@ -2,6 +2,19 @@
 
 ---
 
+## v1.2.0 (2026-12-06)
+
+### What's New
+- **Configurable Variant Selection Rules**: Added `min_select` and `max_select` rules per variant group (DB v4) with **Optional (0–1)**, **Required (1)**, **Multiple (0+)**, and **Custom (Min/Max)** presets in `EditVariantScreen`. Updated `SelectVariantBottomSheet` to require explicit taps for all groups, support deselecting optional groups, toggle distinct multi-select options, and scroll cleanly with keyboard padding.
+- **Open / Variable Additional Charges**: Added **Open Amount (Rp)** (`DbChargeType.VARIABLE`) in `EditChargeScreen` for per-order pricing such as courier fees (`Ongkir`), with an in-order amount dialog on `OrderDetailScreen` and automatic reset of manual charges on **Clear Order**.
+- **Share via WhatsApp & Message Template**:
+  - Added **WhatsApp** share buttons on `OrderDetailScreen` and `PrintPreviewDialog` to send formatted order summaries/receipts directly via WhatsApp (with fallback to WhatsApp Business or system share sheet).
+  - Added **More → WhatsApp Template** (`WhatsAppTemplateScreen`) to configure a reusable footer message (e.g., bank account details) automatically appended to shared orders.
+- **Dev & Prod Build Flavors**: Added `dev` (`com.anditakaesar.pamankasir.dev` / `Paman Kasir Dev`) and `prod` (`com.anditakaesar.pamankasir`) product flavors for side-by-side testing.
+- **Keyboard & Form Improvements**: Added IME-aware scrolling (`imePadding`) across form screens and the variant selection sheet.
+
+---
+
 ## v1.1.0 (2026-12-06)
 
 ### What's New

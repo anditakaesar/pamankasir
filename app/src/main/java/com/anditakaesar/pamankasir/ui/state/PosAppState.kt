@@ -74,9 +74,10 @@ class PosAppState(
         orderId: Long,
         charge: AdditionalChargeEntity,
         enabled: Boolean,
+        customAmountIdr: Int? = null,
     ) {
         scope.launch {
-            repository.toggleDraftOrderCharge(orderId, charge, enabled)
+            repository.toggleDraftOrderCharge(orderId, charge, enabled, customAmountIdr)
         }
     }
 
@@ -132,11 +133,13 @@ class PosAppState(
     fun saveVariantGroup(
         groupId: Long?,
         name: String,
+        minSelect: Int,
+        maxSelect: Int?,
         options: List<Pair<String, Int>>,
         onSaved: () -> Unit,
     ) {
         scope.launch {
-            repository.saveVariantGroup(groupId, name, options)
+            repository.saveVariantGroup(groupId, name, minSelect, maxSelect, options)
             onSaved()
         }
     }

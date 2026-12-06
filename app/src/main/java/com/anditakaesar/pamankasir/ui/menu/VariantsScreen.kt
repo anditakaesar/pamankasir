@@ -160,7 +160,7 @@ private fun VariantGroupCard(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "Attached to ${group.attachedMenuCount} menus",
+                        text = "${group.selectionRuleSummary()} • ${group.attachedMenuCount} menus",
                         color = PrimaryTeal,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
@@ -225,8 +225,8 @@ fun VariantsScreenPreview() {
                     id = 1,
                     storeId = 1,
                     name = "Cup Size",
-                    isRequired = true,
-                    allowMultiple = false,
+                    minSelect = 1,
+                    maxSelect = 1,
                     options = listOf(
                         VariantOptionEntity(1, 1, "Regular", 0, 1),
                         VariantOptionEntity(2, 1, "Large", 6_000, 2),

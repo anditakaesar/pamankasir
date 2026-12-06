@@ -106,10 +106,12 @@ class PosRepository(dbHelper: PamanKasirDbHelper) {
     suspend fun saveVariantGroup(
         groupId: Long?,
         name: String,
+        minSelect: Int,
+        maxSelect: Int?,
         options: List<Pair<String, Int>>,
     ) = withContext(Dispatchers.IO) {
         val storeId = currentStoreId()
-        catalogDao.upsertVariantGroupWithOptions(storeId, groupId, name, options)
+        catalogDao.upsertVariantGroupWithOptions(storeId, groupId, name, minSelect, maxSelect, options)
         _variantGroups.value = catalogDao.getVariantGroupsWithOptions(storeId)
         _menus.value = catalogDao.getMenusWithVariants(storeId)
     }
@@ -210,9 +212,10 @@ class PosRepository(dbHelper: PamanKasirDbHelper) {
         orderId: Long,
         charge: AdditionalChargeEntity,
         enabled: Boolean,
+        customAmountIdr: Int? = null,
     ) = withContext(Dispatchers.IO) {
         val storeId = currentStoreId()
-        orderDao.toggleDraftOrderCharge(storeId, orderId, charge, enabled)
+        orderDao.toggleDraftOrderCharge(storeId, orderId, charge, enabled, customAmountIdr)
         _draftOrder.value = orderDao.getDraftOrderWithItems(storeId)
     }
 

@@ -58,7 +58,7 @@ fun DraftOrderWithItems.toReceiptData(
         discountIdr = order.discountIdr,
         charges = charges.map { c ->
             val label = when (c.chargeTypeSnapshot) {
-                DbChargeType.FIXED -> c.nameSnapshot
+                DbChargeType.FIXED, DbChargeType.VARIABLE -> c.nameSnapshot
                 DbChargeType.PERCENTAGE -> {
                     val pct = c.amountValueSnapshot / 100.0
                     val pctText = if (c.amountValueSnapshot % 100 == 0) "${pct.toInt()}%" else "$pct%"
@@ -155,6 +155,62 @@ object ReceiptFormatter {
         appendLine()
         centerLines("Thank you!").forEach { appendLine(it) }
         centerLines("by PamanKasir").forEach { appendLine(it) }
+    }
+
+    fun formatWhatsAppText(receipt: ReceiptData, extraInfo: String? = null): String = buildString {
+        appendLine("*${receipt.storeName.trim()}*")
+        if (!receipt.storeAddress.isNullOrBlank()) {
+            appendLine(receipt.storeAddress.trim())
+        }
+        if (!receipt.storePhone.isNullOrBlank()) {
+            appendLine(receipt.storePhone.trim())
+        }
+        appendLine()
+
+        val statusSuffix = if (!receipt.statusLabel.isNullOrBlank()) {
+            " (${receipt.statusLabel.trim()})"
+        } else {
+            ""
+        }
+        appendLine("*Order ${receipt.orderNumber}*$statusSuffix")
+        appendLine(receipt.orderDate)
+        if (!receipt.customerName.isNullOrBlank()) {
+            appendLine("Customer: ${receipt.customerName.trim()}")
+        }
+        if (!receipt.note.isNullOrBlank()) {
+            appendLine("Note: ${receipt.note.trim()}")
+        }
+        appendLine()
+
+        receipt.items.forEach { item ->
+            appendLine("• ${item.quantity}x ${item.name} — ${formatRupiah(item.lineTotalIdr)}")
+            if (!item.variantSummary.isNullOrBlank()) {
+                appendLine("  _${item.variantSummary.trim()}_")
+            }
+            if (!item.note.isNullOrBlank()) {
+                appendLine("  _Note: ${item.note.trim()}_")
+            }
+        }
+        appendLine()
+
+        if (receipt.discountIdr > 0 || receipt.charges.isNotEmpty()) {
+            val sub = if (receipt.subtotalIdr > 0) receipt.subtotalIdr else receipt.items.sumOf { it.lineTotalIdr }
+            appendLine("Subtotal: ${formatRupiah(sub)}")
+            if (receipt.discountIdr > 0) {
+                appendLine("Discount: -${formatRupiah(receipt.discountIdr)}")
+            }
+            receipt.charges.forEach { charge ->
+                appendLine("${charge.name}: ${formatRupiah(charge.amountIdr)}")
+            }
+        }
+        appendLine("*Total: ${formatRupiah(receipt.grandTotalIdr)}*")
+        val cleanExtra = extraInfo?.trim().orEmpty()
+        if (cleanExtra.isNotEmpty()) {
+            appendLine()
+            appendLine(cleanExtra)
+        }
+        appendLine()
+        append("Thank you!")
     }
 
     fun buildEscPosBytes(receipt: ReceiptData): ByteArray {

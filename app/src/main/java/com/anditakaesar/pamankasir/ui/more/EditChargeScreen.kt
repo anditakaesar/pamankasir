@@ -2,13 +2,16 @@ package com.anditakaesar.pamankasir.ui.more
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -77,6 +80,9 @@ fun EditChargeScreen(
         val initial = when {
             existingCharge == null -> ""
             existingCharge.chargeType == DbChargeType.FIXED -> existingCharge.amountValue.toString()
+            existingCharge.chargeType == DbChargeType.VARIABLE -> {
+                if (existingCharge.amountValue > 0) existingCharge.amountValue.toString() else ""
+            }
             existingCharge.amountValue % 100 == 0 -> (existingCharge.amountValue / 100).toString()
             else -> (existingCharge.amountValue / 100.0).toString()
         }
@@ -91,6 +97,7 @@ fun EditChargeScreen(
     val parsedAmount = when (chargeType) {
         DbChargeType.FIXED -> valueText.filter { it.isDigit() }.toIntOrNull()
         DbChargeType.PERCENTAGE -> valueText.toDoubleOrNull()?.let { (it * 100).toInt() }
+        DbChargeType.VARIABLE -> valueText.filter { it.isDigit() }.toIntOrNull() ?: 0
     }
     val canSave = name.isNotBlank() && parsedAmount != null && parsedAmount >= 0
 
@@ -119,12 +126,13 @@ fun EditChargeScreen(
                 saveLabel = "Save Charge",
                 onCancelClick = onBackClick,
                 onSaveClick = {
-                    if (canSave && parsedAmount != null) {
+                    val amount = parsedAmount
+                    if (name.isNotBlank() && amount != null && amount >= 0) {
                         onSaveClick(
                             existingCharge?.id,
                             name.trim(),
                             chargeType,
-                            parsedAmount,
+                            amount,
                             isActive,
                             isDefaultApplied,
                             existingCharge?.sortOrder ?: defaultSortOrder,
@@ -138,6 +146,8 @@ fun EditChargeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(contentPadding)
+                .consumeWindowInsets(contentPadding)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -157,7 +167,9 @@ fun EditChargeScreen(
                     fontWeight = FontWeight.Medium,
                 )
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     PamanKasirFilterChip(
@@ -180,23 +192,44 @@ fun EditChargeScreen(
                             }
                         },
                     )
+                    PamanKasirFilterChip(
+                        label = "Open Amount (Rp)",
+                        selected = chargeType == DbChargeType.VARIABLE,
+                        onClick = {
+                            if (chargeType != DbChargeType.VARIABLE) {
+                                chargeType = DbChargeType.VARIABLE
+                                valueText = ""
+                                if (existingCharge == null) {
+                                    isDefaultApplied = false
+                                }
+                            }
+                        },
+                    )
                 }
             }
 
             PamanKasirLabeledField(
-                label = if (chargeType == DbChargeType.PERCENTAGE) "Percentage (% of item subtotal)" else "Fixed Amount (IDR)",
+                label = when (chargeType) {
+                    DbChargeType.PERCENTAGE -> "Percentage (% of item subtotal)"
+                    DbChargeType.FIXED -> "Fixed Amount (IDR)"
+                    DbChargeType.VARIABLE -> "Default Amount (optional, IDR)"
+                },
                 value = valueText,
                 onValueChange = { input ->
-                    valueText = if (chargeType == DbChargeType.FIXED) {
-                        input.filter { it.isDigit() }
-                    } else {
+                    valueText = if (chargeType == DbChargeType.PERCENTAGE) {
                         input.filter { it.isDigit() || it == '.' }
+                    } else {
+                        input.filter { it.isDigit() }
                     }
                 },
-                placeholder = if (chargeType == DbChargeType.PERCENTAGE) "e.g. 10" else "e.g. 2000",
-                prefix = if (chargeType == DbChargeType.FIXED) "Rp" else "%",
+                placeholder = when (chargeType) {
+                    DbChargeType.PERCENTAGE -> "e.g. 10"
+                    DbChargeType.FIXED -> "e.g. 2000"
+                    DbChargeType.VARIABLE -> "Leave blank to enter per order"
+                },
+                prefix = if (chargeType == DbChargeType.PERCENTAGE) "%" else "Rp",
                 keyboardOptions = KeyboardOptions(
-                    keyboardType = if (chargeType == DbChargeType.FIXED) KeyboardType.Number else KeyboardType.Decimal,
+                    keyboardType = if (chargeType == DbChargeType.PERCENTAGE) KeyboardType.Decimal else KeyboardType.Number,
                 ),
             )
 
