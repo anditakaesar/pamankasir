@@ -27,3 +27,8 @@ app/dev/
 *.class
 *.hprof
 output-metadata.json
+
+# Keystore & signing credentials
+*.jks
+*.keystore
+keystore.properties
