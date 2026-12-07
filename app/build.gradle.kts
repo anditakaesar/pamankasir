@@ -7,8 +7,8 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-val appVersionCode = 8
-val appVersionName = "1.5.2"
+val appVersionCode = 9
+val appVersionName = "1.6.0"
 val buildTimestamp: String = LocalDateTime.now()
     .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
 

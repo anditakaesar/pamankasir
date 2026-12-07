@@ -2,6 +2,20 @@
 
 ---
 
+## v1.6.0 (2026-12-07)
+
+### What's New
+- **AGPLv3 Licensing**:
+  - Switched the project license from `CC BY-ND 4.0` to **GNU Affero General Public License v3.0 (AGPLv3)** across `LICENSE`, `EULA`, bundled `app/src/main/assets/` files, and the **More** menu subtitle (`values/strings.xml` and `values-in/strings.xml`).
+- **Automated Release Builds**:
+  - Added tag-driven GitHub Actions workflow (`.github/workflows/release.yml`) to run unit tests, build signed `prodRelease` APKs using GitHub Secrets, generate `SHA256SUMS.txt`, and publish GitHub Releases.
+  - Added environment variable and `keystore.properties` `signingConfigs` support in `app/build.gradle.kts`.
+
+### Bug Fixes
+- **Fixed Legal Document Formatting**: Updated `LegalDocumentScreen` to parse plain-text legal documents into headings, unwrapped paragraphs, and bullet/lettered list items with hanging indents inside a `LazyColumn` so long licenses (like AGPLv3) and `EULA` wrap cleanly on mobile screens.
+
+---
+
 ## v1.5.2 (2026-12-07)
 
 ### Bug Fixes
