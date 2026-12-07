@@ -12,6 +12,7 @@ import com.anditakaesar.pamankasir.R
 import com.anditakaesar.pamankasir.ui.state.loadAppLanguage
 import com.anditakaesar.pamankasir.ui.state.withAppLocale
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
@@ -95,9 +96,21 @@ class BluetoothPrinterManager(private val context: Context) {
             val socket = device.createRfcommSocketToServiceRecord(SPP_UUID)
             socket.use { rfcomm ->
                 rfcomm.connect()
+                delay(CONNECT_SETTLE_DELAY_MS)
                 val bytes = ReceiptFormatter.buildEscPosBytes(receipt, ReceiptLabels.fromContext(lctx))
-                rfcomm.outputStream.write(bytes)
-                rfcomm.outputStream.flush()
+                val output = rfcomm.outputStream
+                var offset = 0
+                while (offset < bytes.size) {
+                    val count = minOf(WRITE_CHUNK_SIZE_BYTES, bytes.size - offset)
+                    output.write(bytes, offset, count)
+                    output.flush()
+                    offset += count
+                    if (offset < bytes.size) {
+                        delay(CHUNK_WRITE_DELAY_MS)
+                    }
+                }
+                // Allow the Bluetooth RFCOMM stack to finish transmitting before closing the socket.
+                delay(POST_FLUSH_DRAIN_DELAY_MS)
             }
         }
     }
@@ -111,6 +124,10 @@ class BluetoothPrinterManager(private val context: Context) {
         private const val PREFS_NAME = "paman_kasir_printer"
         private const val KEY_NAME = "printer_name"
         private const val KEY_ADDRESS = "printer_address"
+        private const val CONNECT_SETTLE_DELAY_MS = 100L
+        private const val WRITE_CHUNK_SIZE_BYTES = 512
+        private const val CHUNK_WRITE_DELAY_MS = 20L
+        private const val POST_FLUSH_DRAIN_DELAY_MS = 500L
         private val SPP_UUID: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
     }
 }

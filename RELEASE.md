@@ -2,6 +2,13 @@
 
 ---
 
+## v1.5.2 (2026-12-07)
+
+### Bug Fixes
+- **Improved Bluetooth Thermal Printing Reliability**: Added a post-connect settle delay (`100 ms`), chunked ESC/POS writes (`512` bytes with `20 ms` pacing), and a post-flush drain delay (`500 ms`) in `BluetoothPrinterManager` before closing the RFCOMM socket to prevent intermittent dropped prints where the app reported success.
+
+---
+
 ## v1.5.1 (2026-12-07)
 
 ### Bug Fixes
