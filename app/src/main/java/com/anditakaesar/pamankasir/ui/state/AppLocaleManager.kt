@@ -1,7 +1,10 @@
 package com.anditakaesar.pamankasir.ui.state
 
 import android.content.Context
+import android.content.ContextWrapper
+import android.content.res.AssetManager
 import android.content.res.Configuration
+import android.content.res.Resources
 import android.os.LocaleList
 import java.util.Locale
 
@@ -51,4 +54,17 @@ fun Context.withAppLocale(language: AppLanguage): Context {
     config.setLocales(LocaleList(locale))
     config.setLayoutDirection(locale)
     return createConfigurationContext(config)
+}
+
+/**
+ * Wraps [this] context (e.g., an Activity) so it retains its base context identity for
+ * Activity-scoped lookups (such as ActivityResultRegistryOwner and startActivity) while
+ * serving localized [Resources] and [AssetManager] for [language].
+ */
+fun Context.wrapWithAppLocale(language: AppLanguage): Context {
+    val localized = withAppLocale(language)
+    return object : ContextWrapper(this) {
+        override fun getResources(): Resources = localized.resources
+        override fun getAssets(): AssetManager = localized.assets
+    }
 }

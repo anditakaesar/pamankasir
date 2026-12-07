@@ -2,6 +2,13 @@
 
 ---
 
+## v1.5.1 (2026-12-07)
+
+### Bug Fixes
+- **Fixed crash when opening Edit Menu Item / Printer Settings**: Wrapped the Activity context with `wrapWithAppLocale` in `MainActivity` and provided `LocalActivityResultRegistryOwner` in `CompositionLocalProvider` so `rememberLauncherForActivityResult` (image picker and Bluetooth permission launcher) resolves the `ComponentActivity` properly after applying in-app localization.
+
+---
+
 ## v1.5.0 (2026-12-07)
 
 ### What's New

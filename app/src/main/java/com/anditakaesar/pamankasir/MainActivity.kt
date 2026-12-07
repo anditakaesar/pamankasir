@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
@@ -46,6 +47,7 @@ import com.anditakaesar.pamankasir.ui.state.PosAppState
 import com.anditakaesar.pamankasir.ui.state.loadAppLanguage
 import com.anditakaesar.pamankasir.ui.state.saveAppLanguage
 import com.anditakaesar.pamankasir.ui.state.withAppLocale
+import com.anditakaesar.pamankasir.ui.state.wrapWithAppLocale
 import com.anditakaesar.pamankasir.ui.theme.PamanKasirTheme
 
 private enum class AppRoute {
@@ -88,9 +90,10 @@ class MainActivity : ComponentActivity() {
 private fun PamanKasirApp() {
     val baseContext = LocalContext.current
     val appContext = baseContext.applicationContext
+    val activityResultRegistryOwner = LocalActivityResultRegistryOwner.current
     var currentLanguage by remember { mutableStateOf(loadAppLanguage(appContext)) }
     val localizedContext = remember(baseContext, currentLanguage) {
-        baseContext.withAppLocale(currentLanguage)
+        baseContext.wrapWithAppLocale(currentLanguage)
     }
     val scope = rememberCoroutineScope()
     val printerManager = remember { BluetoothPrinterManager(appContext) }
@@ -141,11 +144,16 @@ private fun PamanKasirApp() {
         pop()
     }
 
-    CompositionLocalProvider(
-        LocalContext provides localizedContext,
-        LocalConfiguration provides localizedContext.resources.configuration,
-        LocalResources provides localizedContext.resources,
-    ) {
+    val providedValues = buildList {
+        add(LocalContext provides localizedContext)
+        add(LocalConfiguration provides localizedContext.resources.configuration)
+        add(LocalResources provides localizedContext.resources)
+        if (activityResultRegistryOwner != null) {
+            add(LocalActivityResultRegistryOwner provides activityResultRegistryOwner)
+        }
+    }.toTypedArray()
+
+    CompositionLocalProvider(*providedValues) {
         when (currentRoute) {
         AppRoute.SALES -> SalesScreen(
             storeName = store?.name ?: "Kopi & Co.",
