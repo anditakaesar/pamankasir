@@ -2,6 +2,18 @@
 
 An offline-first Android Point of Sale (POS) application built with **Jetpack Compose**, **Material Design 3**, **local SQLite3**, and **58mm Bluetooth ESC/POS thermal printing**.
 
+## Download
+
+Download the latest signed Android APK from [GitHub Releases](https://github.com/anditakaesar/pamankasir/releases/latest).
+
+## Screenshots
+
+| Sales Register | 58mm Receipt Preview |
+| :---: | :---: |
+| <img src="docs/features/01_Main_Sales.png" width="260" alt="Main Sales Screen" /> | <img src="docs/features/05_Print_Preview.png" width="260" alt="Receipt Print Preview" /> |
+
+See all screens and workflows in **[FEATURES.md](FEATURES.md)**.
+
 ---
 
 ## Features
@@ -81,22 +93,22 @@ Past orders store immutable snapshots (`menu_name_snapshot`, `variant_summary`, 
 
 ### Run Unit Tests
 ```bash
-./gradlew :app:testDebugUnitTest
+./gradlew :app:testProdDebugUnitTest
 ```
 
-### Build Debug APK
+### Build Dev Debug APK
 ```bash
-./gradlew :app:assembleDebug
+./gradlew :app:assembleDevDebug
 ```
 
-### Build Release APK
-App versioning (`appVersionCode`, `appVersionName`) and `BuildConfig.BUILD_TIME` are configured in `app/build.gradle.kts`, outputting `PamanKasir-v<version>-release-unsigned.apk` under `app/build/outputs/apk/release/`:
+### Build Prod Release APK
+App versioning (`appVersionCode`, `appVersionName`) and `BuildConfig.BUILD_TIME` are configured in `app/build.gradle.kts`, outputting under `app/build/outputs/apk/prod/release/`:
 
 ```bash
-./gradlew :app:assembleRelease
+./gradlew :app:assembleProdRelease
 ```
 
-For device distribution, sign the release APK with your keystore via Android Studio (**Build → Generate Signed App Bundle / APK**) or `apksigner`.
+Release builds can be signed via a gitignored `keystore.properties` file, environment variables (`ANDROID_KEYSTORE_*`), or automatically via GitHub Actions on `v*` tags.
 
 ---
 
@@ -105,3 +117,9 @@ For device distribution, sign the release APK with your keystore via Android Stu
 1. Pair your 58mm Bluetooth thermal printer in Android **Settings → Bluetooth**.
 2. Open **Paman Kasir → More → Thermal Printer (58mm)**.
 3. Grant the Bluetooth permission when prompted, select your paired printer, and tap **Test Print**.
+
+---
+
+## License
+
+Licensed under the **GNU Affero General Public License v3.0 (AGPLv3)** — see [LICENSE](LICENSE) and [EULA](EULA).
