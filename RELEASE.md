@@ -2,6 +2,16 @@
 
 ---
 
+## v1.5.0 (2026-12-07)
+
+### What's New
+- **Bahasa Indonesia & English Localization**:
+  - Set **Bahasa Indonesia** as the default interface language while retaining full **English** support using idiomatic Android string resources (`values/strings.xml` and `values-in/strings.xml`).
+  - Added an in-app **Bahasa / Language** selector in **Lainnya / More** (`MoreScreen`) with instant reactive switching and persistent preference storage (`AppLocaleManager`).
+  - Localized thermal receipt output, print previews, WhatsApp order shares, and printer status messages to match the active app language.
+
+---
+
 ## v1.4.0 (2026-12-06)
 
 ### What's New

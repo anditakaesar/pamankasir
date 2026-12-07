@@ -2,6 +2,8 @@ package com.anditakaesar.pamankasir.ui.components
 
 import android.graphics.BitmapFactory
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -74,13 +76,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 enum class PosBottomDestination(
-    val label: String,
+    @param:StringRes val labelRes: Int,
     @param:DrawableRes val iconRes: Int,
 ) {
-    SALES("Sales", R.drawable.point_of_sale),
-    ORDERS("Orders", R.drawable.receipt_long),
-    EDIT_MENU("Edit Menu", R.drawable.restaurant_menu),
-    MORE("More", R.drawable.more_horiz),
+    SALES(R.string.nav_sales, R.drawable.point_of_sale),
+    ORDERS(R.string.nav_orders, R.drawable.receipt_long),
+    EDIT_MENU(R.string.nav_edit_menu, R.drawable.restaurant_menu),
+    MORE(R.string.nav_more, R.drawable.more_horiz),
 }
 
 @Composable
@@ -96,19 +98,20 @@ fun PamanKasirBottomBar(
         ) {
             PosBottomDestination.entries.forEach { destination ->
                 val selected = destination == selectedDestination
+                val label = stringResource(destination.labelRes)
                 NavigationBarItem(
                     selected = selected,
                     onClick = { onSelectDestination(destination) },
                     icon = {
                         Icon(
                             painter = painterResource(destination.iconRes),
-                            contentDescription = destination.label,
+                            contentDescription = label,
                             modifier = Modifier.size(22.dp),
                         )
                     },
                     label = {
                         Text(
-                            text = destination.label,
+                            text = label,
                             fontSize = 12.sp,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                         )
@@ -148,7 +151,7 @@ fun PamanKasirSearchBar(
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_search),
-                contentDescription = "Search",
+                contentDescription = stringResource(R.string.action_search),
                 tint = TextSecondary,
                 modifier = Modifier.size(20.dp),
             )
@@ -248,7 +251,7 @@ fun PamanKasirBackTopBar(
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_arrow_back),
-                        contentDescription = "Back",
+                        contentDescription = stringResource(R.string.action_back),
                         tint = TextPrimary,
                         modifier = Modifier
                             .size(24.dp)
@@ -359,7 +362,7 @@ fun PamanKasirFormBottomActions(
     saveLabel: String,
     onCancelClick: () -> Unit,
     onSaveClick: () -> Unit,
-    cancelLabel: String = "Cancel",
+    cancelLabel: String = stringResource(R.string.action_cancel),
 ) {
     Surface(color = SurfaceWhite) {
         Column {

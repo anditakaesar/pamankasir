@@ -35,7 +35,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
@@ -75,10 +77,11 @@ fun PaymentScreen(
     onPrintReceipt: suspend (ReceiptData) -> Result<Unit> = { Result.success(Unit) },
     onConfirmPaymentClick: (method: DbPaymentMethod, cashReceivedIdr: Int?) -> Unit = { _, _ -> },
 ) {
+    val context = LocalContext.current
     val order = draftOrder?.order
     val totalDue = order?.totalIdr ?: 0
-    val customerLabel = order?.customerName?.takeIf { it.isNotBlank() } ?: "Walk-in"
-    val orderTypeLabel = order?.type?.label ?: DbOrderType.DINE_IN.label
+    val customerLabel = order?.customerName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.payment_walk_in)
+    val orderTypeLabel = stringResource((order?.type ?: DbOrderType.DINE_IN).labelRes)
 
     var selectedMethod by remember { mutableStateOf(DbPaymentMethod.CASH) }
     var cashInput by remember(totalDue) {
@@ -89,9 +92,10 @@ fun PaymentScreen(
         }
         mutableStateOf(suggested.toString())
     }
-    val quickOptions = remember(totalDue) {
+    val exactLabel = stringResource(R.string.payment_exact)
+    val quickOptions = remember(totalDue, exactLabel) {
         listOf(
-            "Exact" to totalDue,
+            exactLabel to totalDue,
             "Rp 150.000" to 150_000,
             "Rp 200.000" to 200_000,
         )
@@ -107,7 +111,7 @@ fun PaymentScreen(
         containerColor = SurfaceBackground,
         topBar = {
             PamanKasirBackTopBar(
-                title = "Payment",
+                title = stringResource(R.string.payment_title),
                 onBackClick = onBackClick,
             )
         },
@@ -127,7 +131,7 @@ fun PaymentScreen(
                                 if (draftOrder != null) {
                                     previewReceipt = draftOrder.toReceiptData(
                                         store = store,
-                                        statusLabel = "UNSETTLED",
+                                        statusLabel = context.getString(R.string.order_status_unsettled),
                                     )
                                 }
                             },
@@ -148,7 +152,7 @@ fun PaymentScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Print Preview",
+                                text = stringResource(R.string.payment_print_preview),
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
                             )
@@ -177,7 +181,7 @@ fun PaymentScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Confirm Payment • ${formatRupiah(totalDue)}",
+                                text = stringResource(R.string.payment_confirm_button, formatRupiah(totalDue)),
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
                             )
@@ -205,7 +209,7 @@ fun PaymentScreen(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
-                        text = "Total Due • $customerLabel ($orderTypeLabel)",
+                        text = stringResource(R.string.payment_total_due_header, customerLabel, orderTypeLabel),
                         color = OnPrimaryContainerTeal,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
@@ -221,7 +225,7 @@ fun PaymentScreen(
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Payment Method",
+                    text = stringResource(R.string.payment_method_title),
                     color = TextSecondary,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -232,6 +236,7 @@ fun PaymentScreen(
                 ) {
                     DbPaymentMethod.entries.forEach { method ->
                         val selected = method == selectedMethod
+                        val methodLabel = stringResource(method.labelRes)
                         Surface(
                             color = if (selected) PrimaryContainerMint else SurfaceWhite,
                             shape = RoundedCornerShape(12.dp),
@@ -252,13 +257,13 @@ fun PaymentScreen(
                             ) {
                                 Icon(
                                     painter = painterResource(paymentMethodIcon(method)),
-                                    contentDescription = method.label,
+                                    contentDescription = methodLabel,
                                     tint = if (selected) OnPrimaryContainerTeal else TextPrimary,
                                     modifier = Modifier.size(24.dp),
                                 )
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
-                                    text = method.label,
+                                    text = methodLabel,
                                     color = if (selected) OnPrimaryContainerTeal else TextPrimary,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
@@ -272,7 +277,7 @@ fun PaymentScreen(
             if (selectedMethod == DbPaymentMethod.CASH) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Quick Cash Amount",
+                        text = stringResource(R.string.payment_quick_cash),
                         color = TextSecondary,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -292,12 +297,12 @@ fun PaymentScreen(
                         }
                     }
                     PamanKasirLabeledField(
-                        label = "Cash Received",
+                        label = stringResource(R.string.payment_cash_received),
                         value = cashInput,
                         onValueChange = { newValue ->
                             cashInput = newValue.filter { it.isDigit() }
                         },
-                        prefix = "Rp",
+                        prefix = stringResource(R.string.label_currency_rp),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     )
                 }
@@ -316,7 +321,7 @@ fun PaymentScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "Change Due",
+                            text = stringResource(R.string.payment_change_due),
                             color = TextSecondary,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium,

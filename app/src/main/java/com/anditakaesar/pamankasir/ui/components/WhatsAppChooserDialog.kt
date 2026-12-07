@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -94,7 +95,7 @@ private fun WhatsAppAppChooserDialog(
         containerColor = SurfaceWhite,
         title = {
             Text(
-                text = "Share via WhatsApp",
+                text = stringResource(R.string.whatsapp_share_via_title),
                 color = TextPrimary,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
@@ -103,7 +104,7 @@ private fun WhatsAppAppChooserDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Choose which WhatsApp app to use:",
+                    text = stringResource(R.string.whatsapp_choose_app),
                     color = TextSecondary,
                     fontSize = 13.sp,
                 )
@@ -130,7 +131,7 @@ private fun WhatsAppAppChooserDialog(
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
-                                text = app.label,
+                                text = stringResource(app.labelRes),
                                 color = TextPrimary,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -150,7 +151,7 @@ private fun WhatsAppAppChooserDialog(
                         colors = CheckboxDefaults.colors(checkedColor = PrimaryTeal),
                     )
                     Text(
-                        text = "Always use this app",
+                        text = stringResource(R.string.whatsapp_always_use),
                         color = TextSecondary,
                         fontSize = 13.sp,
                     )
@@ -160,7 +161,7 @@ private fun WhatsAppAppChooserDialog(
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = TextSecondary)
+                Text(stringResource(R.string.action_cancel), color = TextSecondary)
             }
         },
     )

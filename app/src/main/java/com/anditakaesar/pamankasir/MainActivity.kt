@@ -1,11 +1,13 @@
 package com.anditakaesar.pamankasir
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -13,7 +15,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import com.anditakaesar.pamankasir.data.db.PamanKasirDbHelper
 import com.anditakaesar.pamankasir.data.model.AdditionalChargeEntity
 import com.anditakaesar.pamankasir.data.model.MenuWithVariants
@@ -38,6 +43,9 @@ import com.anditakaesar.pamankasir.ui.order.PaymentScreen
 import com.anditakaesar.pamankasir.ui.orders.OrdersScreen
 import com.anditakaesar.pamankasir.ui.sales.SalesScreen
 import com.anditakaesar.pamankasir.ui.state.PosAppState
+import com.anditakaesar.pamankasir.ui.state.loadAppLanguage
+import com.anditakaesar.pamankasir.ui.state.saveAppLanguage
+import com.anditakaesar.pamankasir.ui.state.withAppLocale
 import com.anditakaesar.pamankasir.ui.theme.PamanKasirTheme
 
 private enum class AppRoute {
@@ -61,6 +69,10 @@ private enum class AppRoute {
 }
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase.withAppLocale(loadAppLanguage(newBase)))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -74,11 +86,16 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun PamanKasirApp() {
-    val context = LocalContext.current.applicationContext
+    val baseContext = LocalContext.current
+    val appContext = baseContext.applicationContext
+    var currentLanguage by remember { mutableStateOf(loadAppLanguage(appContext)) }
+    val localizedContext = remember(baseContext, currentLanguage) {
+        baseContext.withAppLocale(currentLanguage)
+    }
     val scope = rememberCoroutineScope()
-    val printerManager = remember { BluetoothPrinterManager(context) }
+    val printerManager = remember { BluetoothPrinterManager(appContext) }
     val appState = remember {
-        val dbHelper = PamanKasirDbHelper(context)
+        val dbHelper = PamanKasirDbHelper(appContext)
         val repository = PosRepository(dbHelper)
         PosAppState(repository, scope)
     }
@@ -124,7 +141,12 @@ private fun PamanKasirApp() {
         pop()
     }
 
-    when (currentRoute) {
+    CompositionLocalProvider(
+        LocalContext provides localizedContext,
+        LocalConfiguration provides localizedContext.resources.configuration,
+        LocalResources provides localizedContext.resources,
+    ) {
+        when (currentRoute) {
         AppRoute.SALES -> SalesScreen(
             storeName = store?.name ?: "Kopi & Co.",
             categories = categories,
@@ -238,6 +260,11 @@ private fun PamanKasirApp() {
             variantGroupCount = variantGroups.size,
             additionalChargeCount = additionalCharges.size,
             savedPrinterName = printerManager.getSavedPrinter()?.name,
+            currentLanguage = currentLanguage,
+            onSelectLanguage = { selected ->
+                saveAppLanguage(appContext, selected)
+                currentLanguage = selected
+            },
             onSelectTab = ::navigateToTab,
             onStoreDetailClick = { push(AppRoute.STORE_DETAIL) },
             onCategoriesClick = { push(AppRoute.CATEGORIES) },
@@ -295,14 +322,15 @@ private fun PamanKasirApp() {
             onBackClick = ::pop,
         )
         AppRoute.LICENSE -> LegalDocumentScreen(
-            title = "License",
+            title = stringResource(R.string.more_license_title),
             assetName = "LICENSE",
             onBackClick = ::pop,
         )
         AppRoute.EULA -> LegalDocumentScreen(
-            title = "EULA",
+            title = stringResource(R.string.more_eula_title),
             assetName = "EULA",
             onBackClick = ::pop,
         )
+        }
     }
 }

@@ -40,7 +40,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.annotation.StringRes
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -74,10 +76,10 @@ import com.anditakaesar.pamankasir.ui.theme.TextPrimary
 import com.anditakaesar.pamankasir.ui.theme.TextSecondary
 import kotlinx.coroutines.launch
 
-enum class OrderFilter(val label: String) {
-    ALL("All"),
-    DINE_IN("Dine In"),
-    TAKEAWAY("Takeaway"),
+enum class OrderFilter(@param:StringRes val labelRes: Int) {
+    ALL(R.string.label_all),
+    DINE_IN(R.string.order_type_dine_in),
+    TAKEAWAY(R.string.order_type_takeaway),
 }
 
 @Composable
@@ -127,14 +129,14 @@ fun OrdersScreen(
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                     ) {
                         Text(
-                            text = "Orders",
+                            text = stringResource(R.string.orders_title),
                             color = TextPrimary,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "${orders.size} completed sales",
+                            text = stringResource(R.string.orders_completed_count, orders.size),
                             color = StatusGreen,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
@@ -161,7 +163,7 @@ fun OrdersScreen(
             PamanKasirSearchBar(
                 query = searchQuery,
                 onQueryChange = { searchQuery = it },
-                placeholder = "Search order # or customer...",
+                placeholder = stringResource(R.string.orders_search_placeholder),
             )
             Spacer(modifier = Modifier.height(12.dp))
             Row(
@@ -172,7 +174,7 @@ fun OrdersScreen(
             ) {
                 OrderFilter.entries.forEach { filter ->
                     PamanKasirFilterChip(
-                        label = filter.label,
+                        label = stringResource(filter.labelRes),
                         selected = filter == selectedFilter,
                         onClick = { selectedFilter = filter },
                     )
@@ -185,7 +187,7 @@ fun OrdersScreen(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = "No completed orders yet",
+                        text = stringResource(R.string.orders_empty),
                         color = TextMuted,
                         fontSize = 14.sp,
                     )
@@ -267,7 +269,7 @@ private fun OrderHistoryCard(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "$timeLabel • ${order.type.label} • ${order.paymentMethod.label}",
+                    text = "$timeLabel • ${stringResource(order.type.labelRes)} • ${stringResource(order.paymentMethod.labelRes)}",
                     color = TextSecondary,
                     fontSize = 12.sp,
                 )
@@ -276,9 +278,13 @@ private fun OrderHistoryCard(
                     color = TeaThumbBg,
                     shape = RoundedCornerShape(6.dp),
                 ) {
-                    val itemText = if (order.itemCount == 1) "1 item" else "${order.itemCount} items"
+                    val itemText = if (order.itemCount == 1) {
+                        stringResource(R.string.label_one_item)
+                    } else {
+                        stringResource(R.string.label_many_items, order.itemCount)
+                    }
                     Text(
-                        text = "Paid • $itemText",
+                        text = stringResource(R.string.orders_paid_summary, itemText),
                         color = StatusGreen,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,

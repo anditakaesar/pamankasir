@@ -41,7 +41,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
@@ -112,6 +114,7 @@ fun OrderDetailScreen(
     val subtotal = order?.subtotalIdr ?: 0
     val liveDiscount = discountInput.filter { it.isDigit() }.toIntOrNull() ?: 0
     val tax = order?.taxIdr ?: 0
+    val context = LocalContext.current
     val chargesTotal = appliedCharges.sumOf { it.computedAmountIdr }
     val total = (subtotal - liveDiscount).coerceAtLeast(0) + tax + chargesTotal
 
@@ -119,7 +122,7 @@ fun OrderDetailScreen(
         containerColor = SurfaceBackground,
         topBar = {
             PamanKasirBackTopBar(
-                title = "Order Detail",
+                title = stringResource(R.string.order_detail_title),
                 onBackClick = {
                     if (order != null) {
                         onUpdateMeta(order.id, selectedOrderType, customerName, orderNote, liveDiscount)
@@ -129,7 +132,7 @@ fun OrderDetailScreen(
                 trailingContent = {
                     Icon(
                         painter = painterResource(R.drawable.ic_delete_outline),
-                        contentDescription = "Clear order",
+                        contentDescription = stringResource(R.string.order_detail_clear_order),
                         tint = TextSecondary,
                         modifier = Modifier
                             .size(24.dp)
@@ -167,7 +170,10 @@ fun OrderDetailScreen(
                                         ),
                                     )
                                     shareViaWhatsApp(
-                                        liveDraft.toReceiptData(store, statusLabel = "UNSETTLED"),
+                                        liveDraft.toReceiptData(
+                                            store,
+                                            statusLabel = context.getString(R.string.order_status_unsettled),
+                                        ),
                                     )
                                 }
                             },
@@ -179,12 +185,12 @@ fun OrderDetailScreen(
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_share),
-                                contentDescription = "Share via WhatsApp",
+                                contentDescription = stringResource(R.string.order_detail_share_whatsapp_cd),
                                 modifier = Modifier.size(18.dp),
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "WhatsApp",
+                                text = stringResource(R.string.order_detail_whatsapp),
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold,
                             )
@@ -213,7 +219,7 @@ fun OrderDetailScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Pay • ${formatRupiah(total)}",
+                                text = stringResource(R.string.order_detail_pay_button, formatRupiah(total)),
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
                             )
@@ -236,7 +242,7 @@ fun OrderDetailScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DbOrderType.entries.forEach { type ->
                     PamanKasirFilterChip(
-                        label = type.label,
+                        label = stringResource(type.labelRes),
                         selected = type == selectedOrderType,
                         onClick = {
                             selectedOrderType = type
@@ -249,27 +255,27 @@ fun OrderDetailScreen(
             }
 
             PamanKasirLabeledField(
-                label = "Customer Name (Optional)",
+                label = stringResource(R.string.order_detail_customer_label),
                 value = customerName,
                 onValueChange = { customerName = it },
-                placeholder = "e.g. Alex — used for order callout",
+                placeholder = stringResource(R.string.order_detail_customer_placeholder),
                 leadingIconRes = R.drawable.ic_person_outline,
             )
 
             PamanKasirLabeledField(
-                label = "Note (Optional)",
+                label = stringResource(R.string.order_detail_note_label),
                 value = orderNote,
                 onValueChange = { orderNote = it },
-                placeholder = "e.g. Less ice, extra shot...",
+                placeholder = stringResource(R.string.order_detail_note_placeholder),
                 leadingIconRes = R.drawable.ic_edit_note,
             )
 
             PamanKasirLabeledField(
-                label = "Discount (Optional)",
+                label = stringResource(R.string.order_detail_discount_label),
                 value = discountInput,
                 onValueChange = { input -> discountInput = input.filter { it.isDigit() } },
                 placeholder = "0",
-                prefix = "Rp",
+                prefix = stringResource(R.string.label_currency_rp),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             )
 
@@ -277,7 +283,7 @@ fun OrderDetailScreen(
             if (activeCharges.isNotEmpty() && order != null) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "Additional Charges",
+                        text = stringResource(R.string.order_detail_additional_charges),
                         color = TextSecondary,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -300,7 +306,7 @@ fun OrderDetailScreen(
                                 DbChargeType.VARIABLE -> if (applied != null) {
                                     formatRupiah(applied.computedAmountIdr)
                                 } else {
-                                    "Enter Rp"
+                                    stringResource(R.string.order_detail_enter_rp)
                                 }
                             }
                             PamanKasirFilterChip(
@@ -331,13 +337,13 @@ fun OrderDetailScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Order Items ($totalCount)",
+                        text = stringResource(R.string.order_detail_order_items, totalCount),
                         color = TextSecondary,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        text = "+ Add more",
+                        text = stringResource(R.string.order_detail_add_more),
                         color = PrimaryTeal,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -365,13 +371,13 @@ fun OrderDetailScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     SummaryLineRow(
-                        label = "Subtotal ($totalCount items)",
+                        label = stringResource(R.string.order_detail_subtotal_items, totalCount),
                         value = formatRupiah(subtotal),
                         valueColor = TextPrimary,
                     )
                     if (liveDiscount > 0) {
                         SummaryLineRow(
-                            label = "Discount",
+                            label = stringResource(R.string.order_detail_discount),
                             value = "-${formatRupiah(liveDiscount)}",
                             valueColor = ErrorRed,
                         )
@@ -393,7 +399,7 @@ fun OrderDetailScreen(
                     }
                     if (tax > 0) {
                         SummaryLineRow(
-                            label = "Tax",
+                            label = stringResource(R.string.order_detail_tax),
                             value = formatRupiah(tax),
                             valueColor = TextSecondary,
                         )
@@ -405,7 +411,7 @@ fun OrderDetailScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "Total",
+                            text = stringResource(R.string.order_detail_total),
                             color = TextPrimary,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
@@ -438,11 +444,11 @@ fun OrderDetailScreen(
             },
             text = {
                 PamanKasirLabeledField(
-                    label = "Amount (IDR)",
+                    label = stringResource(R.string.order_detail_charge_amount_label),
                     value = variableAmountInput,
                     onValueChange = { input -> variableAmountInput = input.filter { it.isDigit() } },
-                    placeholder = "e.g. 15000",
-                    prefix = "Rp",
+                    placeholder = stringResource(R.string.order_detail_charge_amount_placeholder),
+                    prefix = stringResource(R.string.label_currency_rp),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
             },
@@ -460,7 +466,11 @@ fun OrderDetailScreen(
                         contentColor = OnPrimaryWhite,
                     ),
                 ) {
-                    Text(if (existingApplied != null) "Update" else "Apply")
+                    Text(
+                        stringResource(
+                            if (existingApplied != null) R.string.action_update else R.string.action_apply,
+                        ),
+                    )
                 }
             },
             dismissButton = {
@@ -471,11 +481,11 @@ fun OrderDetailScreen(
                             editingVariableCharge = null
                         },
                     ) {
-                        Text("Remove", color = ErrorRed)
+                        Text(stringResource(R.string.action_remove), color = ErrorRed)
                     }
                 } else {
                     TextButton(onClick = { editingVariableCharge = null }) {
-                        Text("Cancel", color = TextSecondary)
+                        Text(stringResource(R.string.action_cancel), color = TextSecondary)
                     }
                 }
             },
@@ -533,14 +543,14 @@ private fun OrderLineItemCard(
                 }
                 if (!item.note.isNullOrBlank()) {
                     Text(
-                        text = "Note: ${item.note}",
+                        text = stringResource(R.string.cart_item_note, item.note),
                         color = TextMuted,
                         fontSize = 11.sp,
                     )
                 }
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "${formatRupiah(item.unitPriceIdr)} each",
+                    text = stringResource(R.string.order_detail_unit_price_each, formatRupiah(item.unitPriceIdr)),
                     color = TextSecondary,
                     fontSize = 12.sp,
                 )
@@ -571,7 +581,7 @@ private fun OrderLineItemCard(
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_remove),
-                            contentDescription = "Decrease",
+                            contentDescription = stringResource(R.string.action_decrease),
                             tint = TextPrimary,
                             modifier = Modifier.size(16.dp),
                         )
@@ -592,7 +602,7 @@ private fun OrderLineItemCard(
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_add),
-                            contentDescription = "Increase",
+                            contentDescription = stringResource(R.string.action_increase),
                             tint = TextPrimary,
                             modifier = Modifier.size(16.dp),
                         )

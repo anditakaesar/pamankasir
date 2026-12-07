@@ -43,6 +43,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
@@ -141,13 +142,15 @@ fun EditMenuItemScreen(
         containerColor = SurfaceBackground,
         topBar = {
             PamanKasirBackTopBar(
-                title = if (existingMenu == null) "Add Menu Item" else "Edit Menu Item",
+                title = stringResource(
+                    if (existingMenu == null) R.string.edit_menu_item_add_title else R.string.edit_menu_item_edit_title,
+                ),
                 onBackClick = ::handleCancel,
                 trailingContent = {
                     if (existingMenu != null) {
                         Icon(
                             painter = painterResource(R.drawable.ic_delete_outline),
-                            contentDescription = "Delete item",
+                            contentDescription = stringResource(R.string.edit_menu_item_delete_cd),
                             tint = TextSecondary,
                             modifier = Modifier
                                 .size(24.dp)
@@ -165,7 +168,7 @@ fun EditMenuItemScreen(
         },
         bottomBar = {
             PamanKasirFormBottomActions(
-                saveLabel = "Save Menu",
+                saveLabel = stringResource(R.string.edit_menu_item_save),
                 onCancelClick = ::handleCancel,
                 onSaveClick = {
                     val parsedPrice = priceInput.filter { it.isDigit() }.toIntOrNull() ?: 0
@@ -214,7 +217,7 @@ fun EditMenuItemScreen(
                 Box(modifier = Modifier.fillMaxSize()) {
                     LocalMenuImage(
                         imagePath = imageUri,
-                        contentDescription = menuName.ifBlank { "Menu image" },
+                        contentDescription = menuName.ifBlank { stringResource(R.string.edit_menu_item_image_cd) },
                         modifier = Modifier.fillMaxSize(),
                     ) {
                         Column(
@@ -238,7 +241,13 @@ fun EditMenuItemScreen(
                             }
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = if (isProcessingImage) "Optimizing image..." else "Tap to add product image",
+                                text = stringResource(
+                                    if (isProcessingImage) {
+                                        R.string.edit_menu_item_optimizing_image
+                                    } else {
+                                        R.string.edit_menu_item_tap_add_image
+                                    },
+                                ),
                                 color = thumbStyle.accentColor,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium,
@@ -255,7 +264,13 @@ fun EditMenuItemScreen(
                                 .padding(10.dp),
                         ) {
                             Text(
-                                text = if (isProcessingImage) "Optimizing..." else "Tap to change",
+                                text = stringResource(
+                                    if (isProcessingImage) {
+                                        R.string.edit_menu_item_optimizing
+                                    } else {
+                                        R.string.edit_menu_item_tap_change
+                                    },
+                                ),
                                 color = OnPrimaryWhite,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium,
@@ -280,7 +295,7 @@ fun EditMenuItemScreen(
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_close),
-                                    contentDescription = "Remove image",
+                                    contentDescription = stringResource(R.string.edit_menu_item_remove_image),
                                     tint = TextPrimary,
                                     modifier = Modifier.size(16.dp),
                                 )
@@ -291,24 +306,24 @@ fun EditMenuItemScreen(
             }
 
             PamanKasirLabeledField(
-                label = "Menu Name",
+                label = stringResource(R.string.edit_menu_item_name_label),
                 value = menuName,
                 onValueChange = { menuName = it },
-                placeholder = "e.g. Iced Oat Latte",
+                placeholder = stringResource(R.string.edit_menu_item_name_placeholder),
             )
 
             PamanKasirLabeledField(
-                label = "Price",
+                label = stringResource(R.string.edit_menu_item_price_label),
                 value = priceInput,
                 onValueChange = { newVal -> priceInput = newVal.filter { it.isDigit() } },
                 placeholder = "35000",
-                prefix = "Rp",
+                prefix = stringResource(R.string.label_currency_rp),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             )
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "Category",
+                    text = stringResource(R.string.edit_menu_item_category_label),
                     color = TextSecondary,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
@@ -336,13 +351,13 @@ fun EditMenuItemScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Attach Variants",
+                        text = stringResource(R.string.edit_menu_item_attach_variants),
                         color = TextSecondary,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                     )
                     Text(
-                        text = "Manage →",
+                        text = stringResource(R.string.edit_menu_item_manage_variants),
                         color = PrimaryTeal,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -387,13 +402,13 @@ fun EditMenuItemScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Active on Sales Menu",
+                            text = stringResource(R.string.edit_menu_item_active_title),
                             color = TextPrimary,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
                         )
                         Text(
-                            text = "Show this item in the Sales register",
+                            text = stringResource(R.string.edit_menu_item_active_subtitle),
                             color = TextSecondary,
                             fontSize = 12.sp,
                         )

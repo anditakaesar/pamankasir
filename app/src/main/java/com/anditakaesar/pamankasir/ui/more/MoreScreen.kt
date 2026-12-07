@@ -19,20 +19,29 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -44,11 +53,13 @@ import com.anditakaesar.pamankasir.data.printer.loadPreferredWhatsAppApp
 import com.anditakaesar.pamankasir.data.printer.loadWhatsAppTemplate
 import com.anditakaesar.pamankasir.ui.components.PamanKasirBottomBar
 import com.anditakaesar.pamankasir.ui.components.PosBottomDestination
+import com.anditakaesar.pamankasir.ui.state.AppLanguage
 import com.anditakaesar.pamankasir.ui.theme.OnPrimaryContainerTeal
 import com.anditakaesar.pamankasir.ui.theme.OnSecondaryContainerTeal
 import com.anditakaesar.pamankasir.ui.theme.OutlineBorder
 import com.anditakaesar.pamankasir.ui.theme.PamanKasirTheme
 import com.anditakaesar.pamankasir.ui.theme.PrimaryContainerMint
+import com.anditakaesar.pamankasir.ui.theme.PrimaryTeal
 import com.anditakaesar.pamankasir.ui.theme.SecondaryContainerMint
 import com.anditakaesar.pamankasir.ui.theme.SurfaceBackground
 import com.anditakaesar.pamankasir.ui.theme.SurfaceVariantLight
@@ -64,6 +75,8 @@ fun MoreScreen(
     variantGroupCount: Int,
     additionalChargeCount: Int = 0,
     savedPrinterName: String? = null,
+    currentLanguage: AppLanguage = AppLanguage.INDONESIAN,
+    onSelectLanguage: (AppLanguage) -> Unit = {},
     onSelectTab: (PosBottomDestination) -> Unit = {},
     onStoreDetailClick: () -> Unit = {},
     onCategoriesClick: () -> Unit = {},
@@ -75,18 +88,25 @@ fun MoreScreen(
     onEulaClick: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    var showLanguageDialog by remember { mutableStateOf(false) }
     val hasWhatsAppTemplate = loadWhatsAppTemplate(context).isNotBlank()
     val preferredWhatsAppApp = loadPreferredWhatsAppApp(context)
     val whatsAppSubtitle = buildList {
         if (preferredWhatsAppApp != WhatsAppApp.ASK) {
-            add(preferredWhatsAppApp.label)
+            add(preferredWhatsAppApp.localizedLabel(context))
         }
-        add(if (hasWhatsAppTemplate) "Template configured" else "Add bank account / notes")
+        add(
+            if (hasWhatsAppTemplate) {
+                stringResource(R.string.more_whatsapp_configured)
+            } else {
+                stringResource(R.string.more_whatsapp_empty)
+            },
+        )
     }.joinToString(" • ")
     val storeSubtitle = if (store != null) {
         "${store.name} • ${store.address}"
     } else {
-        "Configure store profile"
+        stringResource(R.string.more_store_detail_empty)
     }
 
     Scaffold(
@@ -101,14 +121,14 @@ fun MoreScreen(
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                     ) {
                         Text(
-                            text = "More",
+                            text = stringResource(R.string.more_title),
                             color = TextPrimary,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "Store & POS configuration",
+                            text = stringResource(R.string.more_subtitle),
                             color = TextSecondary,
                             fontSize = 12.sp,
                         )
@@ -133,7 +153,15 @@ fun MoreScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             MoreMenuItemCard(
-                title = "Store Detail",
+                title = stringResource(R.string.more_language_title),
+                subtitle = currentLanguage.displayName,
+                iconRes = R.drawable.ic_tune,
+                iconBg = PrimaryContainerMint,
+                iconTint = OnPrimaryContainerTeal,
+                onClick = { showLanguageDialog = true },
+            )
+            MoreMenuItemCard(
+                title = stringResource(R.string.more_store_detail_title),
                 subtitle = storeSubtitle,
                 iconRes = R.drawable.ic_storefront,
                 iconBg = PrimaryContainerMint,
@@ -141,31 +169,31 @@ fun MoreScreen(
                 onClick = onStoreDetailClick,
             )
             MoreMenuItemCard(
-                title = "Menu Categories",
-                subtitle = "$categoryCount categories configured",
+                title = stringResource(R.string.more_categories_title),
+                subtitle = stringResource(R.string.more_categories_subtitle, categoryCount),
                 iconRes = R.drawable.restaurant_menu,
                 iconBg = SecondaryContainerMint,
                 iconTint = OnSecondaryContainerTeal,
                 onClick = onCategoriesClick,
             )
             MoreMenuItemCard(
-                title = "Menu Variants",
-                subtitle = "$variantGroupCount variant groups configured",
+                title = stringResource(R.string.more_variants_title),
+                subtitle = stringResource(R.string.more_variants_subtitle, variantGroupCount),
                 iconRes = R.drawable.ic_tune,
                 iconBg = SecondaryContainerMint,
                 iconTint = OnSecondaryContainerTeal,
                 onClick = onMenuVariantsClick,
             )
             MoreMenuItemCard(
-                title = "Thermal Printer (58mm)",
-                subtitle = savedPrinterName ?: "Not configured • Tap to select",
+                title = stringResource(R.string.more_printer_title),
+                subtitle = savedPrinterName ?: stringResource(R.string.more_printer_not_configured),
                 iconRes = R.drawable.ic_print,
                 iconBg = PrimaryContainerMint,
                 iconTint = OnPrimaryContainerTeal,
                 onClick = onPrinterSettingsClick,
             )
             MoreMenuItemCard(
-                title = "WhatsApp Template",
+                title = stringResource(R.string.more_whatsapp_title),
                 subtitle = whatsAppSubtitle,
                 iconRes = R.drawable.ic_share,
                 iconBg = PrimaryContainerMint,
@@ -173,24 +201,24 @@ fun MoreScreen(
                 onClick = onWhatsAppTemplateClick,
             )
             MoreMenuItemCard(
-                title = "Additional Charges",
-                subtitle = "$additionalChargeCount rules configured (Tax, Service, Fees)",
+                title = stringResource(R.string.more_charges_title),
+                subtitle = stringResource(R.string.more_charges_subtitle, additionalChargeCount),
                 iconRes = R.drawable.receipt_long,
                 iconBg = SurfaceVariantLight,
                 iconTint = TextPrimary,
                 onClick = onAdditionalChargesClick,
             )
             MoreMenuItemCard(
-                title = "License",
-                subtitle = "CC BY-ND 4.0 • Software license",
+                title = stringResource(R.string.more_license_title),
+                subtitle = stringResource(R.string.more_license_subtitle),
                 iconRes = R.drawable.ic_edit_note,
                 iconBg = SurfaceVariantLight,
                 iconTint = TextPrimary,
                 onClick = onLicenseClick,
             )
             MoreMenuItemCard(
-                title = "EULA",
-                subtitle = "End User License Agreement",
+                title = stringResource(R.string.more_eula_title),
+                subtitle = stringResource(R.string.more_eula_subtitle),
                 iconRes = R.drawable.ic_edit_note,
                 iconBg = SurfaceVariantLight,
                 iconTint = TextPrimary,
@@ -198,7 +226,12 @@ fun MoreScreen(
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Paman Kasir v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\nBuilt ${BuildConfig.BUILD_TIME}",
+                text = stringResource(
+                    R.string.more_version_footer,
+                    BuildConfig.VERSION_NAME,
+                    BuildConfig.VERSION_CODE,
+                    BuildConfig.BUILD_TIME,
+                ),
                 color = TextMuted,
                 fontSize = 11.sp,
                 lineHeight = 16.sp,
@@ -206,6 +239,62 @@ fun MoreScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+    }
+
+    if (showLanguageDialog) {
+        AlertDialog(
+            onDismissRequest = { showLanguageDialog = false },
+            containerColor = SurfaceWhite,
+            title = {
+                Text(
+                    text = stringResource(R.string.more_language_dialog_title),
+                    color = TextPrimary,
+                    fontWeight = FontWeight.Bold,
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    AppLanguage.entries.forEach { language ->
+                        val selected = language == currentLanguage
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable {
+                                    onSelectLanguage(language)
+                                    showLanguageDialog = false
+                                }
+                                .padding(vertical = 8.dp, horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(
+                                selected = selected,
+                                onClick = {
+                                    onSelectLanguage(language)
+                                    showLanguageDialog = false
+                                },
+                                colors = RadioButtonDefaults.colors(selectedColor = PrimaryTeal),
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = language.displayName,
+                                color = TextPrimary,
+                                fontSize = 15.sp,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showLanguageDialog = false }) {
+                    Text(
+                        text = stringResource(R.string.action_close),
+                        color = PrimaryTeal,
+                    )
+                }
+            },
+        )
     }
 }
 

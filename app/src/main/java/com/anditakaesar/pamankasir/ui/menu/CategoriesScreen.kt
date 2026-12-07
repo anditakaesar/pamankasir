@@ -41,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -104,7 +105,7 @@ fun CategoriesScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_arrow_back),
-                                contentDescription = "Back",
+                                contentDescription = stringResource(R.string.action_back),
                                 tint = TextPrimary,
                                 modifier = Modifier
                                     .size(32.dp)
@@ -114,7 +115,7 @@ fun CategoriesScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Categories",
+                                text = stringResource(R.string.categories_title),
                                 color = TextPrimary,
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
@@ -143,7 +144,7 @@ fun CategoriesScreen(
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = "Add",
+                                    text = stringResource(R.string.action_add),
                                     color = OnPrimaryContainerTeal,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
@@ -168,7 +169,7 @@ fun CategoriesScreen(
                 PamanKasirSearchBar(
                     query = searchQuery,
                     onQueryChange = { searchQuery = it },
-                    placeholder = "Search categories...",
+                    placeholder = stringResource(R.string.categories_search_placeholder),
                 )
             }
             if (filteredCategories.isEmpty()) {
@@ -180,7 +181,9 @@ fun CategoriesScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = if (searchQuery.isBlank()) "No categories yet. Tap Add to create one." else "No matching categories.",
+                            text = stringResource(
+                                if (searchQuery.isBlank()) R.string.categories_empty else R.string.categories_no_match,
+                            ),
                             color = TextSecondary,
                             fontSize = 13.sp,
                         )
@@ -227,7 +230,7 @@ fun CategoriesScreen(
             containerColor = SurfaceWhite,
             title = {
                 Text(
-                    text = "Delete \"${category.name}\"?",
+                    text = stringResource(R.string.categories_delete_title, category.name),
                     color = TextPrimary,
                     fontWeight = FontWeight.Bold,
                 )
@@ -235,9 +238,9 @@ fun CategoriesScreen(
             text = {
                 Text(
                     text = if (attachedCount > 0) {
-                        "$attachedCount menu item(s) use this category and will become uncategorized."
+                        stringResource(R.string.categories_delete_in_use, attachedCount)
                     } else {
-                        "This category will be permanently removed."
+                        stringResource(R.string.categories_delete_confirm)
                     },
                     color = TextSecondary,
                     fontSize = 13.sp,
@@ -254,12 +257,12 @@ fun CategoriesScreen(
                         contentColor = OnPrimaryWhite,
                     ),
                 ) {
-                    Text("Delete")
+                    Text(stringResource(R.string.action_delete))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { deletingCategory = null }) {
-                    Text("Cancel", color = TextSecondary)
+                    Text(stringResource(R.string.action_cancel), color = TextSecondary)
                 }
             },
         )
@@ -294,9 +297,13 @@ private fun CategoryCard(
                     fontWeight = FontWeight.Bold,
                 )
                 Spacer(modifier = Modifier.height(2.dp))
-                val itemLabel = if (menuCount == 1) "1 menu item" else "$menuCount menu items"
+                val itemLabel = if (menuCount == 1) {
+                    stringResource(R.string.categories_one_menu_item)
+                } else {
+                    stringResource(R.string.categories_many_menu_items, menuCount)
+                }
                 Text(
-                    text = "$itemLabel • Order #${category.sortOrder}",
+                    text = stringResource(R.string.categories_item_order_subtitle, itemLabel, category.sortOrder),
                     color = PrimaryTeal,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
@@ -313,7 +320,7 @@ private fun CategoryCard(
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_edit),
-                        contentDescription = "Edit category",
+                        contentDescription = stringResource(R.string.categories_edit_cd),
                         tint = TextPrimary,
                         modifier = Modifier.size(18.dp),
                     )
@@ -328,7 +335,7 @@ private fun CategoryCard(
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_delete_outline),
-                        contentDescription = "Delete category",
+                        contentDescription = stringResource(R.string.categories_delete_cd),
                         tint = ErrorRed,
                         modifier = Modifier.size(18.dp),
                     )
@@ -359,7 +366,9 @@ private fun CategoryEditorDialog(
         containerColor = SurfaceWhite,
         title = {
             Text(
-                text = if (existing == null) "Add Category" else "Edit Category",
+                text = stringResource(
+                    if (existing == null) R.string.categories_dialog_add_title else R.string.categories_dialog_edit_title,
+                ),
                 color = TextPrimary,
                 fontWeight = FontWeight.Bold,
             )
@@ -369,12 +378,12 @@ private fun CategoryEditorDialog(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Category Name") },
-                    placeholder = { Text("e.g. Pastries") },
+                    label = { Text(stringResource(R.string.categories_name_label)) },
+                    placeholder = { Text(stringResource(R.string.categories_name_placeholder)) },
                     singleLine = true,
                     isError = isDuplicate,
                     supportingText = if (isDuplicate) {
-                        { Text("A category with this name already exists") }
+                        { Text(stringResource(R.string.categories_duplicate_error)) }
                     } else null,
                     shape = RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(
@@ -390,7 +399,7 @@ private fun CategoryEditorDialog(
                 OutlinedTextField(
                     value = sortOrderText,
                     onValueChange = { input -> sortOrderText = input.filter { it.isDigit() } },
-                    label = { Text("Sort Order") },
+                    label = { Text(stringResource(R.string.categories_sort_order_label)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     shape = RoundedCornerShape(12.dp),
@@ -415,12 +424,12 @@ private fun CategoryEditorDialog(
                     contentColor = OnPrimaryWhite,
                 ),
             ) {
-                Text("Save")
+                Text(stringResource(R.string.action_save))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = TextSecondary)
+                Text(stringResource(R.string.action_cancel), color = TextSecondary)
             }
         },
     )

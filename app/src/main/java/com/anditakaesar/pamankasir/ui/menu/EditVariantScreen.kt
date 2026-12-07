@@ -36,8 +36,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -63,11 +66,11 @@ import com.anditakaesar.pamankasir.ui.theme.TextMuted
 import com.anditakaesar.pamankasir.ui.theme.TextPrimary
 import com.anditakaesar.pamankasir.ui.theme.TextSecondary
 
-private enum class SelectionRulePreset(val label: String) {
-    OPTIONAL_SINGLE("Optional (0–1)"),
-    REQUIRED_SINGLE("Required (1)"),
-    MULTIPLE("Multiple (0+)"),
-    CUSTOM("Custom"),
+private enum class SelectionRulePreset(@param:StringRes val labelRes: Int) {
+    OPTIONAL_SINGLE(R.string.edit_variant_preset_optional),
+    REQUIRED_SINGLE(R.string.edit_variant_preset_required),
+    MULTIPLE(R.string.edit_variant_preset_multiple),
+    CUSTOM(R.string.edit_variant_preset_custom),
 }
 
 private fun presetFor(minSelect: Int, maxSelect: Int?): SelectionRulePreset = when {
@@ -89,6 +92,7 @@ fun EditVariantScreen(
     onDeleteClick: (groupId: Long) -> Unit = {},
     onSaveClick: (groupId: Long?, name: String, minSelect: Int, maxSelect: Int?, options: List<Pair<String, Int>>) -> Unit = { _, _, _, _, _ -> },
 ) {
+    val context = LocalContext.current
     var groupName by remember(existingGroup?.id) {
         mutableStateOf(existingGroup?.name.orEmpty())
     }
@@ -124,13 +128,15 @@ fun EditVariantScreen(
         containerColor = SurfaceBackground,
         topBar = {
             PamanKasirBackTopBar(
-                title = if (existingGroup == null) "Add Variant" else "Edit Variant",
+                title = stringResource(
+                    if (existingGroup == null) R.string.edit_variant_add_title else R.string.edit_variant_edit_title,
+                ),
                 onBackClick = onBackClick,
                 trailingContent = {
                     if (existingGroup != null) {
                         Icon(
                             painter = painterResource(R.drawable.ic_delete_outline),
-                            contentDescription = "Delete variant group",
+                            contentDescription = stringResource(R.string.edit_variant_delete_cd),
                             tint = TextSecondary,
                             modifier = Modifier
                                 .size(24.dp)
@@ -142,7 +148,7 @@ fun EditVariantScreen(
         },
         bottomBar = {
             PamanKasirFormBottomActions(
-                saveLabel = "Save Variant",
+                saveLabel = stringResource(R.string.edit_variant_save),
                 onCancelClick = onBackClick,
                 onSaveClick = {
                     val parsedOptions = options.mapNotNull { draft ->
@@ -154,13 +160,17 @@ fun EditVariantScreen(
                     }
                     when {
                         groupName.isBlank() -> {
-                            validationError = "Please enter a variant group name."
+                            validationError = context.getString(R.string.edit_variant_error_name)
                         }
                         parsedOptions.isEmpty() -> {
-                            validationError = "Add at least one named option."
+                            validationError = context.getString(R.string.edit_variant_error_option)
                         }
                         minSelect > parsedOptions.size -> {
-                            validationError = "Minimum selection ($minSelect) cannot exceed the number of options (${parsedOptions.size})."
+                            validationError = context.getString(
+                                R.string.edit_variant_error_min,
+                                minSelect,
+                                parsedOptions.size,
+                            )
                         }
                         else -> {
                             validationError = null
@@ -183,18 +193,18 @@ fun EditVariantScreen(
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             PamanKasirLabeledField(
-                label = "Variant Group Name",
+                label = stringResource(R.string.edit_variant_name_label),
                 value = groupName,
                 onValueChange = {
                     groupName = it
                     validationError = null
                 },
-                placeholder = "e.g. Cup Size",
+                placeholder = stringResource(R.string.edit_variant_name_placeholder),
             )
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Selection Rule",
+                    text = stringResource(R.string.edit_variant_selection_rule),
                     color = TextSecondary,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -207,7 +217,7 @@ fun EditVariantScreen(
                 ) {
                     SelectionRulePreset.entries.forEach { preset ->
                         PamanKasirFilterChip(
-                            label = preset.label,
+                            label = stringResource(preset.labelRes),
                             selected = selectedPreset == preset,
                             onClick = {
                                 selectedPreset = preset
@@ -248,7 +258,7 @@ fun EditVariantScreen(
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             RuleStepperRow(
-                                label = "Minimum selected",
+                                label = stringResource(R.string.edit_variant_min_selected),
                                 valueText = minSelect.toString(),
                                 canDecrease = minSelect > 0,
                                 onDecrease = {
@@ -271,7 +281,7 @@ fun EditVariantScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    text = "Maximum selected",
+                                    text = stringResource(R.string.edit_variant_max_selected),
                                     color = TextPrimary,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Medium,
@@ -281,7 +291,7 @@ fun EditVariantScreen(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
                                     PamanKasirFilterChip(
-                                        label = "No limit",
+                                        label = stringResource(R.string.edit_variant_no_limit),
                                         selected = maxSelect == null,
                                         onClick = {
                                             maxSelect = if (maxSelect == null) maxOf(1, minSelect) else null
@@ -322,7 +332,7 @@ fun EditVariantScreen(
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Variant Options",
+                    text = stringResource(R.string.edit_variant_options_title),
                     color = TextSecondary,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -355,7 +365,11 @@ fun EditVariantScreen(
                                 cursorBrush = SolidColor(PrimaryTeal),
                                 decorationBox = { innerTextField ->
                                     if (option.name.isEmpty()) {
-                                        Text("Option name", color = TextMuted, fontSize = 14.sp)
+                                        Text(
+                                            stringResource(R.string.edit_variant_option_placeholder),
+                                            color = TextMuted,
+                                            fontSize = 14.sp,
+                                        )
                                     }
                                     innerTextField()
                                 },
@@ -363,7 +377,7 @@ fun EditVariantScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "+Rp",
+                                text = stringResource(R.string.label_currency_plus_rp),
                                 color = PrimaryTeal,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -389,7 +403,7 @@ fun EditVariantScreen(
                             Spacer(modifier = Modifier.width(8.dp))
                             Icon(
                                 painter = painterResource(R.drawable.ic_delete_outline),
-                                contentDescription = "Remove ${option.name}",
+                                contentDescription = stringResource(R.string.edit_variant_remove_option_cd, option.name),
                                 tint = TextSecondary,
                                 modifier = Modifier
                                     .size(20.dp)
@@ -423,7 +437,7 @@ fun EditVariantScreen(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Add Option",
+                            text = stringResource(R.string.edit_variant_add_option),
                             color = OnPrimaryContainerTeal,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -489,7 +503,7 @@ private fun StepperControl(
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_remove),
-                    contentDescription = "Decrease",
+                    contentDescription = stringResource(R.string.action_decrease),
                     tint = if (canDecrease) TextPrimary else TextMuted,
                     modifier = Modifier.size(14.dp),
                 )
@@ -510,7 +524,7 @@ private fun StepperControl(
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_add),
-                    contentDescription = "Increase",
+                    contentDescription = stringResource(R.string.action_increase),
                     tint = TextPrimary,
                     modifier = Modifier.size(14.dp),
                 )

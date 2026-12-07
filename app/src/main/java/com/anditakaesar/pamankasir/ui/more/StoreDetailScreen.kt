@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
@@ -62,7 +63,7 @@ fun StoreDetailScreen(
         containerColor = SurfaceBackground,
         topBar = {
             PamanKasirBackTopBar(
-                title = "Store Detail",
+                title = stringResource(R.string.store_detail_title),
                 onBackClick = onBackClick,
                 trailingContent = {
                     Icon(
@@ -76,7 +77,7 @@ fun StoreDetailScreen(
         },
         bottomBar = {
             PamanKasirFormBottomActions(
-                saveLabel = "Save Store",
+                saveLabel = stringResource(R.string.store_detail_save),
                 onCancelClick = onBackClick,
                 onSaveClick = {
                     if (storeName.isNotBlank()) {
@@ -122,13 +123,13 @@ fun StoreDetailScreen(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Text(
-                            text = "Store Profile",
+                            text = stringResource(R.string.store_detail_profile),
                             color = OnPrimaryContainerTeal,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            text = "Displayed on POS header & customer receipts",
+                            text = stringResource(R.string.store_detail_profile_subtitle),
                             color = OnPrimaryContainerTeal,
                             fontSize = 12.sp,
                         )
@@ -137,21 +138,21 @@ fun StoreDetailScreen(
             }
 
             PamanKasirLabeledField(
-                label = "Store Name",
+                label = stringResource(R.string.store_detail_name_label),
                 value = storeName,
                 onValueChange = { storeName = it },
                 leadingIconRes = R.drawable.ic_storefront,
             )
 
             PamanKasirLabeledField(
-                label = "Store Address",
+                label = stringResource(R.string.store_detail_address_label),
                 value = storeAddress,
                 onValueChange = { storeAddress = it },
                 leadingIconRes = R.drawable.ic_location_on,
             )
 
             PamanKasirLabeledField(
-                label = "Store Phone",
+                label = stringResource(R.string.store_detail_phone_label),
                 value = storePhone,
                 onValueChange = { storePhone = it },
                 leadingIconRes = R.drawable.ic_phone,

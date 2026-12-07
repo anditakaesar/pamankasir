@@ -1,3 +1,311 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Paman Kasir</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_sales">Sales</string>
+    <string name="nav_orders">Orders</string>
+    <string name="nav_edit_menu">Edit Menu</string>
+    <string name="nav_more">More</string>
+
+    <!-- Common Actions & Labels -->
+    <string name="action_back">Back</string>
+    <string name="action_search">Search</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="action_add">Add</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_close">Close</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_update">Update</string>
+    <string name="action_apply">Apply</string>
+    <string name="action_remove">Remove</string>
+    <string name="action_decrease">Decrease</string>
+    <string name="action_increase">Increase</string>
+    <string name="action_decrease_quantity">Decrease quantity</string>
+    <string name="action_increase_quantity">Increase quantity</string>
+    <string name="label_all">All</string>
+    <string name="label_currency_rp">Rp</string>
+    <string name="label_currency_plus_rp">+Rp</string>
+    <string name="label_optional">Optional</string>
+    <string name="label_required">Required</string>
+    <string name="label_active">Active</string>
+    <string name="label_inactive">Inactive</string>
+    <string name="label_selected">Selected</string>
+    <string name="label_one_item">1 item</string>
+    <string name="label_many_items">%1$d items</string>
+
+    <!-- Domain Enums & Rules -->
+    <string name="order_type_dine_in">Dine In</string>
+    <string name="order_type_takeaway">Takeaway</string>
+    <string name="payment_method_cash">Cash</string>
+    <string name="payment_method_qris">QRIS</string>
+    <string name="payment_method_card">Card</string>
+    <string name="charge_type_fixed">Fixed Amount (Rp)</string>
+    <string name="charge_type_percentage">Percentage (%)</string>
+    <string name="charge_type_variable">Open Amount (Rp)</string>
+    <string name="variant_rule_optional_single">Optional • 0–1</string>
+    <string name="variant_rule_required_single">Required • 1</string>
+    <string name="variant_rule_optional_multiple">Optional • Multiple</string>
+    <string name="variant_rule_required_min">Required • Min %1$d</string>
+    <string name="variant_rule_required_exact">Required • Pick %1$d</string>
+    <string name="variant_rule_optional_max">Optional • Up to %1$d</string>
+    <string name="variant_rule_range">Pick %1$d–%2$d</string>
+
+    <!-- Sales Screen & Cart -->
+    <string name="sales_header_title">%1$s POS</string>
+    <string name="sales_header_subtitle">Register #01 • Active Menu</string>
+    <string name="sales_search_placeholder">Search active menu...</string>
+    <string name="sales_switch_to_list">Switch to list view</string>
+    <string name="sales_switch_to_grid">Switch to grid view</string>
+    <string name="sales_category_var_suffix">%1$s • Var</string>
+    <string name="sales_options_suffix">• Options</string>
+    <string name="sales_decrease_item">Decrease %1$s</string>
+    <string name="sales_increase_item">Increase %1$s</string>
+    <string name="sales_order_detail_button">Order Detail (%1$d)</string>
+    <string name="cart_current_order">Current Order</string>
+    <string name="cart_summary_with_total">%1$s • %2$s</string>
+    <string name="cart_no_items_added">No items added yet</string>
+    <string name="cart_empty_message">Your cart is empty. Tap a menu item to add it.</string>
+    <string name="cart_item_note">Note: %1$s</string>
+
+    <!-- Select Variant Sheet -->
+    <string name="variant_sheet_base_price">Base price: %1$s</string>
+    <string name="variant_sheet_item_note_label">Item Note (optional)</string>
+    <string name="variant_sheet_item_note_placeholder">e.g. Less ice, extra hot...</string>
+    <string name="variant_sheet_add_button">Add • %1$s</string>
+    <string name="variant_sheet_option_with_price">%1$s (+%2$s)</string>
+    <string name="variant_sheet_rule_min">Min %1$d (%2$d selected)</string>
+    <string name="variant_sheet_rule_exact">Pick %1$d (%2$d/%1$d)</string>
+    <string name="variant_sheet_rule_max">Up to %1$d (%2$d/%1$d)</string>
+    <string name="variant_sheet_rule_range">Pick %1$d–%2$d (%3$d/%2$d)</string>
+
+    <!-- Order Detail & Payment -->
+    <string name="order_detail_title">Order Detail</string>
+    <string name="order_detail_clear_order">Clear order</string>
+    <string name="order_status_unsettled">UNSETTLED</string>
+    <string name="order_detail_share_whatsapp_cd">Share via WhatsApp</string>
+    <string name="order_detail_whatsapp">WhatsApp</string>
+    <string name="order_detail_pay_button">Pay • %1$s</string>
+    <string name="order_detail_customer_label">Customer Name (Optional)</string>
+    <string name="order_detail_customer_placeholder">e.g. Alex — used for order callout</string>
+    <string name="order_detail_note_label">Note (Optional)</string>
+    <string name="order_detail_note_placeholder">e.g. Less ice, extra shot...</string>
+    <string name="order_detail_discount_label">Discount (Optional)</string>
+    <string name="order_detail_additional_charges">Additional Charges</string>
+    <string name="order_detail_enter_rp">Enter Rp</string>
+    <string name="order_detail_order_items">Order Items (%1$d)</string>
+    <string name="order_detail_add_more">+ Add more</string>
+    <string name="order_detail_subtotal_items">Subtotal (%1$d items)</string>
+    <string name="order_detail_discount">Discount</string>
+    <string name="order_detail_tax">Tax</string>
+    <string name="order_detail_total">Total</string>
+    <string name="order_detail_charge_amount_label">Amount (IDR)</string>
+    <string name="order_detail_charge_amount_placeholder">e.g. 15000</string>
+    <string name="order_detail_unit_price_each">%1$s each</string>
+    <string name="payment_title">Payment</string>
+    <string name="payment_walk_in">Walk-in</string>
+    <string name="payment_exact">Exact</string>
+    <string name="payment_print_preview">Print Preview</string>
+    <string name="payment_confirm_button">Confirm Payment • %1$s</string>
+    <string name="payment_total_due_header">Total Due • %1$s (%2$s)</string>
+    <string name="payment_method_title">Payment Method</string>
+    <string name="payment_quick_cash">Quick Cash Amount</string>
+    <string name="payment_cash_received">Cash Received</string>
+    <string name="payment_change_due">Change Due</string>
+
+    <!-- Orders History -->
+    <string name="orders_title">Orders</string>
+    <string name="orders_completed_count">%1$d completed sales</string>
+    <string name="orders_search_placeholder">Search order # or customer...</string>
+    <string name="orders_empty">No completed orders yet</string>
+    <string name="orders_paid_summary">Paid • %1$s</string>
+
+    <!-- Edit Menu, Categories & Variants -->
+    <string name="edit_menu_title">Edit Menu</string>
+    <string name="edit_menu_subtitle">%1$d items • %2$d active</string>
+    <string name="edit_menu_variants">Variants</string>
+    <string name="edit_menu_add_item">Add Item</string>
+    <string name="edit_menu_filter_placeholder">Filter menu items...</string>
+    <string name="edit_menu_var_count_suffix"> • %1$d var</string>
+    <string name="edit_menu_item_cd">Edit %1$s</string>
+    <string name="edit_menu_item_add_title">Add Menu Item</string>
+    <string name="edit_menu_item_edit_title">Edit Menu Item</string>
+    <string name="edit_menu_item_delete_cd">Delete item</string>
+    <string name="edit_menu_item_save">Save Menu</string>
+    <string name="edit_menu_item_image_cd">Menu image</string>
+    <string name="edit_menu_item_optimizing_image">Optimizing image...</string>
+    <string name="edit_menu_item_tap_add_image">Tap to add product image</string>
+    <string name="edit_menu_item_optimizing">Optimizing...</string>
+    <string name="edit_menu_item_tap_change">Tap to change</string>
+    <string name="edit_menu_item_remove_image">Remove image</string>
+    <string name="edit_menu_item_name_label">Menu Name</string>
+    <string name="edit_menu_item_name_placeholder">e.g. Iced Oat Latte</string>
+    <string name="edit_menu_item_price_label">Price</string>
+    <string name="edit_menu_item_category_label">Category</string>
+    <string name="edit_menu_item_attach_variants">Attach Variants</string>
+    <string name="edit_menu_item_manage_variants">Manage →</string>
+    <string name="edit_menu_item_active_title">Active on Sales Menu</string>
+    <string name="edit_menu_item_active_subtitle">Show this item in the Sales register</string>
+
+    <string name="categories_title">Categories</string>
+    <string name="categories_search_placeholder">Search categories...</string>
+    <string name="categories_empty">No categories yet. Tap Add to create one.</string>
+    <string name="categories_no_match">No matching categories.</string>
+    <string name="categories_delete_title">Delete \"%1$s\"?</string>
+    <string name="categories_delete_in_use">%1$d menu item(s) use this category and will become uncategorized.</string>
+    <string name="categories_delete_confirm">This category will be permanently removed.</string>
+    <string name="categories_one_menu_item">1 menu item</string>
+    <string name="categories_many_menu_items">%1$d menu items</string>
+    <string name="categories_item_order_subtitle">%1$s • Order #%2$d</string>
+    <string name="categories_edit_cd">Edit category</string>
+    <string name="categories_delete_cd">Delete category</string>
+    <string name="categories_dialog_add_title">Add Category</string>
+    <string name="categories_dialog_edit_title">Edit Category</string>
+    <string name="categories_name_label">Category Name</string>
+    <string name="categories_name_placeholder">e.g. Pastries</string>
+    <string name="categories_duplicate_error">A category with this name already exists</string>
+    <string name="categories_sort_order_label">Sort Order</string>
+
+    <string name="variants_title">Variants</string>
+    <string name="variants_search_placeholder">Search variant groups...</string>
+    <string name="variants_group_subtitle">%1$s • %2$d menus</string>
+    <string name="variants_edit_cd">Edit %1$s</string>
+    <string name="edit_variant_add_title">Add Variant</string>
+    <string name="edit_variant_edit_title">Edit Variant</string>
+    <string name="edit_variant_delete_cd">Delete variant group</string>
+    <string name="edit_variant_save">Save Variant</string>
+    <string name="edit_variant_preset_optional">Optional (0–1)</string>
+    <string name="edit_variant_preset_required">Required (1)</string>
+    <string name="edit_variant_preset_multiple">Multiple (0+)</string>
+    <string name="edit_variant_preset_custom">Custom</string>
+    <string name="edit_variant_error_name">Please enter a variant group name.</string>
+    <string name="edit_variant_error_option">Add at least one named option.</string>
+    <string name="edit_variant_error_min">Minimum selection (%1$d) cannot exceed the number of options (%2$d).</string>
+    <string name="edit_variant_name_label">Variant Group Name</string>
+    <string name="edit_variant_name_placeholder">e.g. Cup Size</string>
+    <string name="edit_variant_selection_rule">Selection Rule</string>
+    <string name="edit_variant_min_selected">Minimum selected</string>
+    <string name="edit_variant_max_selected">Maximum selected</string>
+    <string name="edit_variant_no_limit">No limit</string>
+    <string name="edit_variant_options_title">Variant Options</string>
+    <string name="edit_variant_option_placeholder">Option name</string>
+    <string name="edit_variant_remove_option_cd">Remove %1$s</string>
+    <string name="edit_variant_add_option">Add Option</string>
+
+    <!-- More & Settings -->
+    <string name="more_title">More</string>
+    <string name="more_subtitle">Store &amp; POS configuration</string>
+    <string name="more_language_title">Language</string>
+    <string name="more_language_dialog_title">Select Language</string>
+    <string name="more_store_detail_title">Store Detail</string>
+    <string name="more_store_detail_empty">Configure store profile</string>
+    <string name="more_categories_title">Menu Categories</string>
+    <string name="more_categories_subtitle">%1$d categories configured</string>
+    <string name="more_variants_title">Menu Variants</string>
+    <string name="more_variants_subtitle">%1$d variant groups configured</string>
+    <string name="more_printer_title">Thermal Printer (58mm)</string>
+    <string name="more_printer_not_configured">Not configured • Tap to select</string>
+    <string name="more_whatsapp_title">WhatsApp Template</string>
+    <string name="more_whatsapp_configured">Template configured</string>
+    <string name="more_whatsapp_empty">Add bank account / notes</string>
+    <string name="more_charges_title">Additional Charges</string>
+    <string name="more_charges_subtitle">%1$d rules configured (Tax, Service, Fees)</string>
+    <string name="more_license_title">License</string>
+    <string name="more_license_subtitle">CC BY-ND 4.0 • Software license</string>
+    <string name="more_eula_title">EULA</string>
+    <string name="more_eula_subtitle">End User License Agreement</string>
+    <string name="more_version_footer">Paman Kasir v%1$s (%2$d)\nBuilt %3$s</string>
+
+    <string name="store_detail_title">Store Detail</string>
+    <string name="store_detail_save">Save Store</string>
+    <string name="store_detail_profile">Store Profile</string>
+    <string name="store_detail_profile_subtitle">Displayed on POS header &amp; customer receipts</string>
+    <string name="store_detail_name_label">Store Name</string>
+    <string name="store_detail_address_label">Store Address</string>
+    <string name="store_detail_phone_label">Store Phone</string>
+
+    <string name="printer_title">Thermal Printer (58mm)</string>
+    <string name="printer_refresh_cd">Refresh</string>
+    <string name="printer_no_paired_devices">No paired Bluetooth devices found. Pair your 58mm printer in Android Settings first.</string>
+    <string name="printer_permission_required">Bluetooth permission is required to list and connect to printers.</string>
+    <string name="printer_cleared">Saved printer cleared.</string>
+    <string name="printer_disconnect">Disconnect</string>
+    <string name="printer_sending_test">Sending test receipt...</string>
+    <string name="printer_test_customer">Test Customer</string>
+    <string name="printer_test_note">58mm ESC/POS test print</string>
+    <string name="printer_test_success">Test receipt sent successfully!</string>
+    <string name="printer_failed">Failed to print</string>
+    <string name="printer_printing">Printing...</string>
+    <string name="printer_test_print">Test Print</string>
+    <string name="printer_selected_name">Selected: %1$s</string>
+    <string name="printer_none_selected">No Printer Selected</string>
+    <string name="printer_pair_hint">Pair your 58mm Bluetooth thermal printer in Android Settings, then select it below.</string>
+    <string name="printer_grant_permission">Grant Bluetooth Permission</string>
+    <string name="printer_paired_devices_title">Paired Bluetooth Devices</string>
+    <string name="printer_saved_default">Saved %1$s as default printer.</string>
+    <string name="printer_default_name">Thermal Printer</string>
+    <string name="printer_unknown_device">Unknown Device</string>
+    <string name="printer_bt_unsupported">Bluetooth is not supported on this device</string>
+    <string name="printer_bt_turn_on">Please turn on Bluetooth</string>
+    <string name="printer_bt_none_configured">No printer selected. Configure one in More → Thermal Printer</string>
+
+    <string name="whatsapp_template_title">WhatsApp Template</string>
+    <string name="whatsapp_template_save">Save Settings</string>
+    <string name="whatsapp_preferred_app">Preferred WhatsApp App</string>
+    <string name="whatsapp_app_ask">Ask when both installed</string>
+    <string name="whatsapp_app_standard">WhatsApp</string>
+    <string name="whatsapp_app_business">WhatsApp Business</string>
+    <string name="whatsapp_message_template">Message Template</string>
+    <string name="whatsapp_message_hint">This text is automatically appended at the bottom of every order shared via WhatsApp (for example, bank account numbers or payment instructions).</string>
+    <string name="whatsapp_appended_label">Appended Message Template</string>
+    <string name="whatsapp_appended_placeholder">e.g. Transfer BCA 1234567890\na/n Kopi &amp; Co.</string>
+    <string name="whatsapp_share_via_title">Share via WhatsApp</string>
+    <string name="whatsapp_choose_app">Choose which WhatsApp app to use:</string>
+    <string name="whatsapp_always_use">Always use this app</string>
+    <string name="whatsapp_chooser_title">Share Order via</string>
+
+    <string name="charges_title">Additional Charges</string>
+    <string name="charges_search_placeholder">Search charges...</string>
+    <string name="charges_empty">No additional charges yet.\nTap Add to configure tax, service charge, or fees.</string>
+    <string name="charges_no_match">No matching charges.</string>
+    <string name="charges_rate_fixed">Fixed • %1$s</string>
+    <string name="charges_rate_percentage">Percentage • %1$s of subtotal</string>
+    <string name="charges_rate_open_default">Open • Default %1$s</string>
+    <string name="charges_rate_open_per_order">Open • Entered per order</string>
+    <string name="charges_mode_auto">Auto-applied</string>
+    <string name="charges_edit_cd">Edit charge</string>
+    <string name="edit_charge_add_title">Add Charge</string>
+    <string name="edit_charge_edit_title">Edit Charge</string>
+    <string name="edit_charge_delete_cd">Delete charge</string>
+    <string name="edit_charge_save">Save Charge</string>
+    <string name="edit_charge_name_label">Charge Name</string>
+    <string name="edit_charge_name_placeholder">e.g. Tax (PB1), Service Charge</string>
+    <string name="edit_charge_pricing_type">Pricing Type</string>
+    <string name="edit_charge_value_percentage">Percentage (% of item subtotal)</string>
+    <string name="edit_charge_value_fixed">Fixed Amount (IDR)</string>
+    <string name="edit_charge_value_variable">Default Amount (optional, IDR)</string>
+    <string name="edit_charge_value_variable_placeholder">Leave blank to enter per order</string>
+    <string name="edit_charge_auto_apply_title">Apply automatically</string>
+    <string name="edit_charge_auto_apply_subtitle">Include by default on new orders</string>
+    <string name="edit_charge_active_subtitle">Available to toggle on Order Detail</string>
+    <string name="edit_charge_delete_title">Delete \"%1$s\"?</string>
+    <string name="edit_charge_delete_message">Past completed orders will keep their recorded snapshot.</string>
+
+    <string name="legal_load_error">Unable to load %1$s.</string>
+
+    <!-- Print Preview & Receipt -->
+    <string name="print_preview_title">Print Preview • %1$s%2$s</string>
+    <string name="print_preview_print_success">Printed successfully!</string>
+    <string name="print_preview_print_failed">Print failed</string>
+    <string name="print_preview_print_button">Print Receipt</string>
+    <string name="receipt_customer">Customer</string>
+    <string name="receipt_note">Note</string>
+    <string name="receipt_subtotal">Subtotal</string>
+    <string name="receipt_discount">Discount</string>
+    <string name="receipt_grand_total">Grand Total</string>
+    <string name="receipt_total">Total</string>
+    <string name="receipt_order_prefix">Order</string>
+    <string name="receipt_thank_you">Thank you!</string>
+    <string name="receipt_footer_brand">by PamanKasir</string>
 </resources>

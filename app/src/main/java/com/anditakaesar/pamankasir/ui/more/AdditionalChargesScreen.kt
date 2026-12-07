@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -85,7 +86,7 @@ fun AdditionalChargesScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_arrow_back),
-                                contentDescription = "Back",
+                                contentDescription = stringResource(R.string.action_back),
                                 tint = TextPrimary,
                                 modifier = Modifier
                                     .size(32.dp)
@@ -95,7 +96,7 @@ fun AdditionalChargesScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Additional Charges",
+                                text = stringResource(R.string.charges_title),
                                 color = TextPrimary,
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
@@ -121,7 +122,7 @@ fun AdditionalChargesScreen(
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = "Add",
+                                    text = stringResource(R.string.action_add),
                                     color = OnPrimaryContainerTeal,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
@@ -146,7 +147,7 @@ fun AdditionalChargesScreen(
                 PamanKasirSearchBar(
                     query = searchQuery,
                     onQueryChange = { searchQuery = it },
-                    placeholder = "Search charges...",
+                    placeholder = stringResource(R.string.charges_search_placeholder),
                 )
             }
             if (filtered.isEmpty()) {
@@ -158,11 +159,9 @@ fun AdditionalChargesScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = if (searchQuery.isBlank()) {
-                                "No additional charges yet.\nTap Add to configure tax, service charge, or fees."
-                            } else {
-                                "No matching charges."
-                            },
+                            text = stringResource(
+                                if (searchQuery.isBlank()) R.string.charges_empty else R.string.charges_no_match,
+                            ),
                             color = TextSecondary,
                             fontSize = 13.sp,
                         )
@@ -186,22 +185,22 @@ private fun ChargeCard(
     onEditClick: () -> Unit,
 ) {
     val rateText = when (charge.chargeType) {
-        DbChargeType.FIXED -> "Fixed • ${formatRupiah(charge.amountValue)}"
+        DbChargeType.FIXED -> stringResource(R.string.charges_rate_fixed, formatRupiah(charge.amountValue))
         DbChargeType.PERCENTAGE -> {
             val pct = charge.amountValue / 100.0
             val pctStr = if (charge.amountValue % 100 == 0) "${pct.toInt()}%" else "$pct%"
-            "Percentage • $pctStr of subtotal"
+            stringResource(R.string.charges_rate_percentage, pctStr)
         }
         DbChargeType.VARIABLE -> if (charge.amountValue > 0) {
-            "Open • Default ${formatRupiah(charge.amountValue)}"
+            stringResource(R.string.charges_rate_open_default, formatRupiah(charge.amountValue))
         } else {
-            "Open • Entered per order"
+            stringResource(R.string.charges_rate_open_per_order)
         }
     }
     val modeLabel = when {
-        !charge.isActive -> "Inactive"
-        charge.isDefaultApplied -> "Auto-applied"
-        else -> "Optional"
+        !charge.isActive -> stringResource(R.string.label_inactive)
+        charge.isDefaultApplied -> stringResource(R.string.charges_mode_auto)
+        else -> stringResource(R.string.label_optional)
     }
 
     Surface(
@@ -245,7 +244,7 @@ private fun ChargeCard(
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_edit),
-                    contentDescription = "Edit charge",
+                    contentDescription = stringResource(R.string.charges_edit_cd),
                     tint = TextPrimary,
                     modifier = Modifier.size(18.dp),
                 )

@@ -3,6 +3,8 @@ package com.anditakaesar.pamankasir.data.printer
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import androidx.annotation.StringRes
+import com.anditakaesar.pamankasir.R
 
 private const val WHATSAPP_PREFS = "paman_kasir_whatsapp_prefs"
 private const val KEY_EXTRA_INFO = "extra_info"
@@ -11,11 +13,14 @@ private const val KEY_PREFERRED_APP = "preferred_app"
 enum class WhatsAppApp(
     val packageName: String?,
     val label: String,
+    @param:StringRes val labelRes: Int,
 ) {
-    ASK(null, "Ask when both installed"),
-    WHATSAPP("com.whatsapp", "WhatsApp"),
-    WHATSAPP_BUSINESS("com.whatsapp.w4b", "WhatsApp Business"),
+    ASK(null, "Ask when both installed", R.string.whatsapp_app_ask),
+    WHATSAPP("com.whatsapp", "WhatsApp", R.string.whatsapp_app_standard),
+    WHATSAPP_BUSINESS("com.whatsapp.w4b", "WhatsApp Business", R.string.whatsapp_app_business),
     ;
+
+    fun localizedLabel(context: Context): String = context.getString(labelRes)
 
     companion object {
         fun fromStorageKey(key: String?): WhatsAppApp =
@@ -79,7 +84,11 @@ fun shareReceiptViaWhatsApp(
     targetApp: WhatsAppApp? = null,
 ) {
     val template = loadWhatsAppTemplate(context)
-    val message = ReceiptFormatter.formatWhatsAppText(receipt, template)
+    val message = ReceiptFormatter.formatWhatsAppText(
+        receipt = receipt,
+        extraInfo = template,
+        labels = ReceiptLabels.fromContext(context),
+    )
     val baseIntent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
         putExtra(Intent.EXTRA_TEXT, message)
@@ -96,6 +105,6 @@ fun shareReceiptViaWhatsApp(
         }
     }
 
-    val chooser = Intent.createChooser(baseIntent, "Share Order via")
+    val chooser = Intent.createChooser(baseIntent, context.getString(R.string.whatsapp_chooser_title))
     context.startActivity(chooser)
 }

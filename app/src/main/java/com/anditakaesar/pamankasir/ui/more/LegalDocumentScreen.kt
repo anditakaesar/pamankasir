@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.anditakaesar.pamankasir.R
 import com.anditakaesar.pamankasir.ui.components.PamanKasirBackTopBar
 import com.anditakaesar.pamankasir.ui.theme.OutlineBorder
 import com.anditakaesar.pamankasir.ui.theme.SurfaceBackground
@@ -33,7 +34,7 @@ fun LegalDocumentScreen(
     val content = remember(assetName) {
         runCatching {
             context.assets.open(assetName).bufferedReader().use { it.readText() }
-        }.getOrElse { "Unable to load $assetName." }
+        }.getOrElse { context.getString(R.string.legal_load_error, assetName) }
     }
 
     Scaffold(

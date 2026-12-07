@@ -31,9 +31,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.anditakaesar.pamankasir.R
 import com.anditakaesar.pamankasir.data.printer.WhatsAppApp
 import com.anditakaesar.pamankasir.data.printer.loadPreferredWhatsAppApp
 import com.anditakaesar.pamankasir.data.printer.loadWhatsAppTemplate
@@ -61,13 +63,13 @@ fun WhatsAppTemplateScreen(
         containerColor = SurfaceBackground,
         topBar = {
             PamanKasirBackTopBar(
-                title = "WhatsApp Template",
+                title = stringResource(R.string.whatsapp_template_title),
                 onBackClick = onBackClick,
             )
         },
         bottomBar = {
             PamanKasirFormBottomActions(
-                saveLabel = "Save Settings",
+                saveLabel = stringResource(R.string.whatsapp_template_save),
                 onCancelClick = onBackClick,
                 onSaveClick = {
                     savePreferredWhatsAppApp(context, preferredApp)
@@ -88,7 +90,7 @@ fun WhatsAppTemplateScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = "Preferred WhatsApp App",
+                text = stringResource(R.string.whatsapp_preferred_app),
                 color = TextPrimary,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -115,7 +117,7 @@ fun WhatsAppTemplateScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = app.label,
+                                text = stringResource(app.labelRes),
                                 color = TextPrimary,
                                 fontSize = 14.sp,
                             )
@@ -124,13 +126,13 @@ fun WhatsAppTemplateScreen(
                 }
             }
             Text(
-                text = "Message Template",
+                text = stringResource(R.string.whatsapp_message_template),
                 color = TextPrimary,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
-                text = "This text is automatically appended at the bottom of every order shared via WhatsApp (for example, bank account numbers or payment instructions).",
+                text = stringResource(R.string.whatsapp_message_hint),
                 color = TextSecondary,
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
@@ -138,10 +140,10 @@ fun WhatsAppTemplateScreen(
             OutlinedTextField(
                 value = templateText,
                 onValueChange = { templateText = it },
-                label = { Text("Appended Message Template") },
+                label = { Text(stringResource(R.string.whatsapp_appended_label)) },
                 placeholder = {
                     Text(
-                        text = "e.g. Transfer BCA 1234567890\na/n Kopi & Co.",
+                        text = stringResource(R.string.whatsapp_appended_placeholder),
                         color = TextMuted,
                         fontSize = 13.sp,
                     )

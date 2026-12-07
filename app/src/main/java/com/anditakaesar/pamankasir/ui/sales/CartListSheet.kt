@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -88,7 +89,11 @@ fun CartListSheetContent(
     val items = draftOrder?.items.orEmpty()
     val totalItemCount = draftOrder?.totalItemCount ?: 0
     val totalPrice = draftOrder?.order?.totalIdr ?: 0
-    val itemCountLabel = if (totalItemCount == 1) "1 item" else "$totalItemCount items"
+    val itemCountLabel = if (totalItemCount == 1) {
+        stringResource(R.string.label_one_item)
+    } else {
+        stringResource(R.string.label_many_items, totalItemCount)
+    }
 
     Column(
         modifier = Modifier
@@ -104,14 +109,18 @@ fun CartListSheetContent(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Current Order",
+                    text = stringResource(R.string.cart_current_order),
                     color = TextPrimary,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = if (totalItemCount > 0) "$itemCountLabel • ${formatRupiah(totalPrice)}" else "No items added yet",
+                    text = if (totalItemCount > 0) {
+                        stringResource(R.string.cart_summary_with_total, itemCountLabel, formatRupiah(totalPrice))
+                    } else {
+                        stringResource(R.string.cart_no_items_added)
+                    },
                     color = TextSecondary,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
@@ -123,7 +132,7 @@ fun CartListSheetContent(
             ) {
                 if (items.isNotEmpty()) {
                     Text(
-                        text = "Clear",
+                        text = stringResource(R.string.action_clear),
                         color = ErrorRed,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -145,7 +154,7 @@ fun CartListSheetContent(
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_close),
-                        contentDescription = "Close",
+                        contentDescription = stringResource(R.string.action_close),
                         tint = TextSecondary,
                         modifier = Modifier.size(20.dp),
                     )
@@ -165,7 +174,7 @@ fun CartListSheetContent(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = "Your cart is empty. Tap a menu item to add it.",
+                    text = stringResource(R.string.cart_empty_message),
                     color = TextSecondary,
                     fontSize = 13.sp,
                 )
@@ -208,7 +217,7 @@ fun CartListSheetContent(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
-                        text = "Order Detail ($totalItemCount)",
+                        text = stringResource(R.string.sales_order_detail_button, totalItemCount),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                     )
@@ -284,7 +293,7 @@ private fun CartSheetItemRow(
                 }
                 if (!item.note.isNullOrBlank()) {
                     Text(
-                        text = "Note: ${item.note}",
+                        text = stringResource(R.string.cart_item_note, item.note),
                         color = TextSecondary,
                         fontSize = 11.sp,
                         maxLines = 1,
@@ -319,7 +328,7 @@ private fun CartSheetItemRow(
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_remove),
-                            contentDescription = "Decrease quantity",
+                            contentDescription = stringResource(R.string.action_decrease_quantity),
                             tint = TextPrimary,
                             modifier = Modifier.size(14.dp),
                         )
@@ -341,7 +350,7 @@ private fun CartSheetItemRow(
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_add),
-                            contentDescription = "Increase quantity",
+                            contentDescription = stringResource(R.string.action_increase_quantity),
                             tint = OnPrimaryWhite,
                             modifier = Modifier.size(14.dp),
                         )

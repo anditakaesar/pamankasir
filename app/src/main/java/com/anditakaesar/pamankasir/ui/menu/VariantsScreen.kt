@@ -32,7 +32,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -71,7 +73,7 @@ fun VariantsScreen(
         containerColor = SurfaceBackground,
         topBar = {
             PamanKasirBackTopBar(
-                title = "Variants",
+                title = stringResource(R.string.variants_title),
                 onBackClick = onBackClick,
                 trailingContent = {
                     Surface(
@@ -94,7 +96,7 @@ fun VariantsScreen(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = "Add",
+                                text = stringResource(R.string.action_add),
                                 color = OnPrimaryContainerTeal,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -115,7 +117,7 @@ fun VariantsScreen(
             PamanKasirSearchBar(
                 query = searchQuery,
                 onQueryChange = { searchQuery = it },
-                placeholder = "Search variant groups...",
+                placeholder = stringResource(R.string.variants_search_placeholder),
             )
             Spacer(modifier = Modifier.height(12.dp))
             LazyColumn(
@@ -139,6 +141,7 @@ private fun VariantGroupCard(
     group: VariantGroupWithOptions,
     onEditClick: () -> Unit,
 ) {
+    val context = LocalContext.current
     Surface(
         color = SurfaceWhite,
         shape = RoundedCornerShape(12.dp),
@@ -160,7 +163,11 @@ private fun VariantGroupCard(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "${group.selectionRuleSummary()} • ${group.attachedMenuCount} menus",
+                        text = stringResource(
+                            R.string.variants_group_subtitle,
+                            group.selectionRuleSummary(context),
+                            group.attachedMenuCount,
+                        ),
                         color = PrimaryTeal,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
@@ -176,7 +183,7 @@ private fun VariantGroupCard(
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_edit),
-                        contentDescription = "Edit ${group.name}",
+                        contentDescription = stringResource(R.string.variants_edit_cd, group.name),
                         tint = TextPrimary,
                         modifier = Modifier.size(18.dp),
                     )

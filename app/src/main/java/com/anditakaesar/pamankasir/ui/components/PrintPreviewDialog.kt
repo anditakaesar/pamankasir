@@ -26,7 +26,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -34,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import com.anditakaesar.pamankasir.R
 import com.anditakaesar.pamankasir.data.printer.ReceiptData
 import com.anditakaesar.pamankasir.data.printer.ReceiptFormatter
+import com.anditakaesar.pamankasir.data.printer.ReceiptLabels
 import com.anditakaesar.pamankasir.ui.theme.ErrorRed
 import com.anditakaesar.pamankasir.ui.theme.OnPrimaryWhite
 import com.anditakaesar.pamankasir.ui.theme.PrimaryTeal
@@ -50,6 +53,7 @@ fun PrintPreviewDialog(
     onDismiss: () -> Unit,
     onPrintReceipt: suspend (ReceiptData) -> Result<Unit>,
 ) {
+    val context = LocalContext.current
     val shareViaWhatsApp = rememberWhatsAppShareAction()
     val scope = rememberCoroutineScope()
     var printStatus by remember(receipt) { mutableStateOf<String?>(null) }
@@ -61,13 +65,14 @@ fun PrintPreviewDialog(
     } else {
         ""
     }
+    val receiptLabels = ReceiptLabels.fromContext(context)
 
     AlertDialog(
         onDismissRequest = { if (!isPrinting) onDismiss() },
         containerColor = SurfaceWhite,
         title = {
             Text(
-                text = "Print Preview • ${receipt.orderNumber}$titleSuffix",
+                text = stringResource(R.string.print_preview_title, receipt.orderNumber, titleSuffix),
                 color = TextPrimary,
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
@@ -81,7 +86,7 @@ fun PrintPreviewDialog(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
-                        text = ReceiptFormatter.formatReceiptText(receipt),
+                        text = ReceiptFormatter.formatReceiptText(receipt, receiptLabels),
                         color = TextPrimary,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 11.sp,
@@ -113,7 +118,7 @@ fun PrintPreviewDialog(
                         modifier = Modifier.size(16.dp),
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Share via WhatsApp")
+                    Text(stringResource(R.string.whatsapp_share_via_title))
                 }
             }
         },
@@ -121,16 +126,16 @@ fun PrintPreviewDialog(
             Button(
                 onClick = {
                     isPrinting = true
-                    printStatus = "Printing..."
+                    printStatus = context.getString(R.string.printer_printing)
                     isPrintError = false
                     scope.launch {
                         onPrintReceipt(receipt)
                             .onSuccess {
-                                printStatus = "Printed successfully!"
+                                printStatus = context.getString(R.string.print_preview_print_success)
                                 isPrintError = false
                             }
                             .onFailure { err ->
-                                printStatus = err.message ?: "Print failed"
+                                printStatus = err.message ?: context.getString(R.string.print_preview_print_failed)
                                 isPrintError = true
                             }
                         isPrinting = false
@@ -148,7 +153,13 @@ fun PrintPreviewDialog(
                     modifier = Modifier.size(16.dp),
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(if (isPrinting) "Printing..." else "Print Receipt")
+                Text(
+                    if (isPrinting) {
+                        stringResource(R.string.printer_printing)
+                    } else {
+                        stringResource(R.string.print_preview_print_button)
+                    },
+                )
             }
         },
         dismissButton = {
@@ -156,7 +167,7 @@ fun PrintPreviewDialog(
                 onClick = onDismiss,
                 enabled = !isPrinting,
             ) {
-                Text("Close", color = TextSecondary)
+                Text(stringResource(R.string.action_close), color = TextSecondary)
             }
         },
     )

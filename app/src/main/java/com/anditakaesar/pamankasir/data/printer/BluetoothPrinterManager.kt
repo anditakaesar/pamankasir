@@ -8,6 +8,9 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.content.ContextCompat
+import com.anditakaesar.pamankasir.R
+import com.anditakaesar.pamankasir.ui.state.loadAppLanguage
+import com.anditakaesar.pamankasir.ui.state.withAppLocale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.UUID
@@ -21,6 +24,8 @@ class BluetoothPrinterManager(private val context: Context) {
 
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
+    private fun localizedContext(): Context = context.withAppLocale(loadAppLanguage(context))
+
     fun hasBluetoothPermission(): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
         return ContextCompat.checkSelfPermission(
@@ -31,7 +36,7 @@ class BluetoothPrinterManager(private val context: Context) {
 
     fun getSavedPrinter(): PairedPrinterDevice? {
         val address = prefs.getString(KEY_ADDRESS, null) ?: return null
-        val name = prefs.getString(KEY_NAME, null) ?: "Thermal Printer"
+        val name = prefs.getString(KEY_NAME, null) ?: localizedContext().getString(R.string.printer_default_name)
         return PairedPrinterDevice(name = name, address = address)
     }
 
@@ -48,19 +53,20 @@ class BluetoothPrinterManager(private val context: Context) {
 
     @SuppressLint("MissingPermission")
     fun getPairedDevices(): Result<List<PairedPrinterDevice>> {
+        val lctx = localizedContext()
         if (!hasBluetoothPermission()) {
-            return Result.failure(IllegalStateException("Bluetooth permission is required"))
+            return Result.failure(IllegalStateException(lctx.getString(R.string.printer_permission_required)))
         }
         val adapter = getBluetoothAdapter()
-            ?: return Result.failure(IllegalStateException("Bluetooth is not supported on this device"))
+            ?: return Result.failure(IllegalStateException(lctx.getString(R.string.printer_bt_unsupported)))
         if (!adapter.isEnabled) {
-            return Result.failure(IllegalStateException("Please turn on Bluetooth"))
+            return Result.failure(IllegalStateException(lctx.getString(R.string.printer_bt_turn_on)))
         }
 
         val devices = adapter.bondedDevices
             ?.map { device ->
                 PairedPrinterDevice(
-                    name = device.name?.takeIf { it.isNotBlank() } ?: "Unknown Device",
+                    name = device.name?.takeIf { it.isNotBlank() } ?: lctx.getString(R.string.printer_unknown_device),
                     address = device.address,
                 )
             }
@@ -72,15 +78,16 @@ class BluetoothPrinterManager(private val context: Context) {
 
     @SuppressLint("MissingPermission")
     suspend fun printReceipt(receipt: ReceiptData): Result<Unit> = withContext(Dispatchers.IO) {
+        val lctx = localizedContext()
         if (!hasBluetoothPermission()) {
-            return@withContext Result.failure(IllegalStateException("Bluetooth permission is required"))
+            return@withContext Result.failure(IllegalStateException(lctx.getString(R.string.printer_permission_required)))
         }
         val saved = getSavedPrinter()
-            ?: return@withContext Result.failure(IllegalStateException("No printer selected. Configure one in More → Thermal Printer"))
+            ?: return@withContext Result.failure(IllegalStateException(lctx.getString(R.string.printer_bt_none_configured)))
         val adapter = getBluetoothAdapter()
-            ?: return@withContext Result.failure(IllegalStateException("Bluetooth is not supported on this device"))
+            ?: return@withContext Result.failure(IllegalStateException(lctx.getString(R.string.printer_bt_unsupported)))
         if (!adapter.isEnabled) {
-            return@withContext Result.failure(IllegalStateException("Please turn on Bluetooth"))
+            return@withContext Result.failure(IllegalStateException(lctx.getString(R.string.printer_bt_turn_on)))
         }
 
         runCatching {
@@ -88,7 +95,7 @@ class BluetoothPrinterManager(private val context: Context) {
             val socket = device.createRfcommSocketToServiceRecord(SPP_UUID)
             socket.use { rfcomm ->
                 rfcomm.connect()
-                val bytes = ReceiptFormatter.buildEscPosBytes(receipt)
+                val bytes = ReceiptFormatter.buildEscPosBytes(receipt, ReceiptLabels.fromContext(lctx))
                 rfcomm.outputStream.write(bytes)
                 rfcomm.outputStream.flush()
             }

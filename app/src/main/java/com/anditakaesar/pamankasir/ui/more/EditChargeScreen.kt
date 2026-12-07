@@ -36,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -105,13 +106,15 @@ fun EditChargeScreen(
         containerColor = SurfaceBackground,
         topBar = {
             PamanKasirBackTopBar(
-                title = if (existingCharge == null) "Add Charge" else "Edit Charge",
+                title = stringResource(
+                    if (existingCharge == null) R.string.edit_charge_add_title else R.string.edit_charge_edit_title,
+                ),
                 onBackClick = onBackClick,
                 trailingContent = if (existingCharge != null) {
                     {
                         Icon(
                             painter = painterResource(R.drawable.ic_delete_outline),
-                            contentDescription = "Delete charge",
+                            contentDescription = stringResource(R.string.edit_charge_delete_cd),
                             tint = ErrorRed,
                             modifier = Modifier
                                 .size(24.dp)
@@ -123,7 +126,7 @@ fun EditChargeScreen(
         },
         bottomBar = {
             PamanKasirFormBottomActions(
-                saveLabel = "Save Charge",
+                saveLabel = stringResource(R.string.edit_charge_save),
                 onCancelClick = onBackClick,
                 onSaveClick = {
                     val amount = parsedAmount
@@ -153,15 +156,15 @@ fun EditChargeScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             PamanKasirLabeledField(
-                label = "Charge Name",
+                label = stringResource(R.string.edit_charge_name_label),
                 value = name,
                 onValueChange = { name = it },
-                placeholder = "e.g. Tax (PB1), Service Charge",
+                placeholder = stringResource(R.string.edit_charge_name_placeholder),
             )
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Pricing Type",
+                    text = stringResource(R.string.edit_charge_pricing_type),
                     color = TextSecondary,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
@@ -173,7 +176,7 @@ fun EditChargeScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     PamanKasirFilterChip(
-                        label = "Percentage (%)",
+                        label = stringResource(R.string.charge_type_percentage),
                         selected = chargeType == DbChargeType.PERCENTAGE,
                         onClick = {
                             if (chargeType != DbChargeType.PERCENTAGE) {
@@ -183,7 +186,7 @@ fun EditChargeScreen(
                         },
                     )
                     PamanKasirFilterChip(
-                        label = "Fixed Amount (Rp)",
+                        label = stringResource(R.string.charge_type_fixed),
                         selected = chargeType == DbChargeType.FIXED,
                         onClick = {
                             if (chargeType != DbChargeType.FIXED) {
@@ -193,7 +196,7 @@ fun EditChargeScreen(
                         },
                     )
                     PamanKasirFilterChip(
-                        label = "Open Amount (Rp)",
+                        label = stringResource(R.string.charge_type_variable),
                         selected = chargeType == DbChargeType.VARIABLE,
                         onClick = {
                             if (chargeType != DbChargeType.VARIABLE) {
@@ -209,11 +212,13 @@ fun EditChargeScreen(
             }
 
             PamanKasirLabeledField(
-                label = when (chargeType) {
-                    DbChargeType.PERCENTAGE -> "Percentage (% of item subtotal)"
-                    DbChargeType.FIXED -> "Fixed Amount (IDR)"
-                    DbChargeType.VARIABLE -> "Default Amount (optional, IDR)"
-                },
+                label = stringResource(
+                    when (chargeType) {
+                        DbChargeType.PERCENTAGE -> R.string.edit_charge_value_percentage
+                        DbChargeType.FIXED -> R.string.edit_charge_value_fixed
+                        DbChargeType.VARIABLE -> R.string.edit_charge_value_variable
+                    },
+                ),
                 value = valueText,
                 onValueChange = { input ->
                     valueText = if (chargeType == DbChargeType.PERCENTAGE) {
@@ -223,11 +228,11 @@ fun EditChargeScreen(
                     }
                 },
                 placeholder = when (chargeType) {
-                    DbChargeType.PERCENTAGE -> "e.g. 10"
-                    DbChargeType.FIXED -> "e.g. 2000"
-                    DbChargeType.VARIABLE -> "Leave blank to enter per order"
+                    DbChargeType.PERCENTAGE -> "10"
+                    DbChargeType.FIXED -> "2000"
+                    DbChargeType.VARIABLE -> stringResource(R.string.edit_charge_value_variable_placeholder)
                 },
-                prefix = if (chargeType == DbChargeType.PERCENTAGE) "%" else "Rp",
+                prefix = if (chargeType == DbChargeType.PERCENTAGE) "%" else stringResource(R.string.label_currency_rp),
                 keyboardOptions = KeyboardOptions(
                     keyboardType = if (chargeType == DbChargeType.PERCENTAGE) KeyboardType.Decimal else KeyboardType.Number,
                 ),
@@ -247,13 +252,13 @@ fun EditChargeScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Apply automatically",
+                                text = stringResource(R.string.edit_charge_auto_apply_title),
                                 color = TextPrimary,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
                             )
                             Text(
-                                text = "Include by default on new orders",
+                                text = stringResource(R.string.edit_charge_auto_apply_subtitle),
                                 color = TextSecondary,
                                 fontSize = 12.sp,
                             )
@@ -272,13 +277,13 @@ fun EditChargeScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Active",
+                                text = stringResource(R.string.label_active),
                                 color = TextPrimary,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
                             )
                             Text(
-                                text = "Available to toggle on Order Detail",
+                                text = stringResource(R.string.edit_charge_active_subtitle),
                                 color = TextSecondary,
                                 fontSize = 12.sp,
                             )
@@ -301,14 +306,14 @@ fun EditChargeScreen(
             containerColor = SurfaceWhite,
             title = {
                 Text(
-                    text = "Delete \"${existingCharge.name}\"?",
+                    text = stringResource(R.string.edit_charge_delete_title, existingCharge.name),
                     color = TextPrimary,
                     fontWeight = FontWeight.Bold,
                 )
             },
             text = {
                 Text(
-                    text = "Past completed orders will keep their recorded snapshot.",
+                    text = stringResource(R.string.edit_charge_delete_message),
                     color = TextSecondary,
                     fontSize = 13.sp,
                 )
@@ -324,12 +329,12 @@ fun EditChargeScreen(
                         contentColor = OnPrimaryWhite,
                     ),
                 ) {
-                    Text("Delete")
+                    Text(stringResource(R.string.action_delete))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text("Cancel", color = TextSecondary)
+                    Text(stringResource(R.string.action_cancel), color = TextSecondary)
                 }
             },
         )

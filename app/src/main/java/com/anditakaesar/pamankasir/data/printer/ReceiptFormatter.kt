@@ -1,5 +1,7 @@
 package com.anditakaesar.pamankasir.data.printer
 
+import android.content.Context
+import com.anditakaesar.pamankasir.R
 import com.anditakaesar.pamankasir.data.model.DbChargeType
 import com.anditakaesar.pamankasir.data.model.DraftOrderWithItems
 import com.anditakaesar.pamankasir.data.model.StoreEntity
@@ -8,6 +10,32 @@ import java.io.ByteArrayOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+
+data class ReceiptLabels(
+    val customer: String = "Customer",
+    val note: String = "Note",
+    val subtotal: String = "Subtotal",
+    val discount: String = "Discount",
+    val grandTotal: String = "Grand Total",
+    val total: String = "Total",
+    val orderPrefix: String = "Order",
+    val thankYou: String = "Thank you!",
+    val footerBrand: String = "by PamanKasir",
+) {
+    companion object {
+        fun fromContext(context: Context): ReceiptLabels = ReceiptLabels(
+            customer = context.getString(R.string.receipt_customer),
+            note = context.getString(R.string.receipt_note),
+            subtotal = context.getString(R.string.receipt_subtotal),
+            discount = context.getString(R.string.receipt_discount),
+            grandTotal = context.getString(R.string.receipt_grand_total),
+            total = context.getString(R.string.receipt_total),
+            orderPrefix = context.getString(R.string.receipt_order_prefix),
+            thankYou = context.getString(R.string.receipt_thank_you),
+            footerBrand = context.getString(R.string.receipt_footer_brand),
+        )
+    }
+}
 
 data class ReceiptLineItem(
     val name: String,
@@ -109,7 +137,10 @@ object ReceiptFormatter {
         }
     }
 
-    private fun formatReceiptItemLines(item: ReceiptLineItem): List<String> = buildList {
+    private fun formatReceiptItemLines(
+        item: ReceiptLineItem,
+        labels: ReceiptLabels = ReceiptLabels(),
+    ): List<String> = buildList {
         wrapLines(item.name, LINE_WIDTH).forEach { add(it) }
         add(
             formatTwoColumns(
@@ -121,11 +152,14 @@ object ReceiptFormatter {
             wrapLines(item.variantSummary, LINE_WIDTH - 2).forEach { add("  $it") }
         }
         if (!item.note.isNullOrBlank()) {
-            wrapLines("Note: ${item.note.trim()}", LINE_WIDTH - 2).forEach { add("  $it") }
+            wrapLines("${labels.note}: ${item.note.trim()}", LINE_WIDTH - 2).forEach { add("  $it") }
         }
     }
 
-    fun formatReceiptText(receipt: ReceiptData): String = buildString {
+    fun formatReceiptText(
+        receipt: ReceiptData,
+        labels: ReceiptLabels = ReceiptLabels(),
+    ): String = buildString {
         centerLines(receipt.storeName).forEach { appendLine(it) }
         if (!receipt.storeAddress.isNullOrBlank()) {
             centerLines(receipt.storeAddress).forEach { appendLine(it) }
@@ -138,21 +172,21 @@ object ReceiptFormatter {
         }
         appendLine(sanitizeAscii("${receipt.orderDate} | ${receipt.orderNumber}"))
         if (!receipt.customerName.isNullOrBlank()) {
-            appendLine(sanitizeAscii("Customer: ${receipt.customerName.trim()}"))
+            appendLine(sanitizeAscii("${labels.customer}: ${receipt.customerName.trim()}"))
         }
         if (!receipt.note.isNullOrBlank()) {
-            appendLine(sanitizeAscii("Note: ${receipt.note.trim()}"))
+            appendLine(sanitizeAscii("${labels.note}: ${receipt.note.trim()}"))
         }
         appendLine(SEPARATOR)
         receipt.items.forEach { item ->
-            formatReceiptItemLines(item).forEach { appendLine(it) }
+            formatReceiptItemLines(item, labels).forEach { appendLine(it) }
         }
         appendLine(SEPARATOR)
         if (receipt.discountIdr > 0 || receipt.charges.isNotEmpty()) {
             val sub = if (receipt.subtotalIdr > 0) receipt.subtotalIdr else receipt.items.sumOf { it.lineTotalIdr }
-            appendLine(formatTwoColumns("Subtotal:", formatRupiah(sub)))
+            appendLine(formatTwoColumns("${labels.subtotal}:", formatRupiah(sub)))
             if (receipt.discountIdr > 0) {
-                appendLine(formatTwoColumns("Discount:", "-${formatRupiah(receipt.discountIdr)}"))
+                appendLine(formatTwoColumns("${labels.discount}:", "-${formatRupiah(receipt.discountIdr)}"))
             }
             receipt.charges.forEach { charge ->
                 appendLine(formatTwoColumns("${charge.name}:", formatRupiah(charge.amountIdr)))
@@ -160,16 +194,20 @@ object ReceiptFormatter {
         }
         appendLine(
             formatTwoColumns(
-                left = "Grand Total:",
+                left = "${labels.grandTotal}:",
                 right = formatRupiah(receipt.grandTotalIdr),
             ),
         )
         appendLine()
-        centerLines("Thank you!").forEach { appendLine(it) }
-        centerLines("by PamanKasir").forEach { appendLine(it) }
+        centerLines(labels.thankYou).forEach { appendLine(it) }
+        centerLines(labels.footerBrand).forEach { appendLine(it) }
     }
 
-    fun formatWhatsAppText(receipt: ReceiptData, extraInfo: String? = null): String = buildString {
+    fun formatWhatsAppText(
+        receipt: ReceiptData,
+        extraInfo: String? = null,
+        labels: ReceiptLabels = ReceiptLabels(),
+    ): String = buildString {
         appendLine("*${receipt.storeName.trim()}*")
         if (!receipt.storeAddress.isNullOrBlank()) {
             appendLine(receipt.storeAddress.trim())
@@ -184,13 +222,13 @@ object ReceiptFormatter {
         } else {
             ""
         }
-        appendLine("*Order ${receipt.orderNumber}*$statusSuffix")
+        appendLine("*${labels.orderPrefix} ${receipt.orderNumber}*$statusSuffix")
         appendLine(receipt.orderDate)
         if (!receipt.customerName.isNullOrBlank()) {
-            appendLine("Customer: ${receipt.customerName.trim()}")
+            appendLine("${labels.customer}: ${receipt.customerName.trim()}")
         }
         if (!receipt.note.isNullOrBlank()) {
-            appendLine("Note: ${receipt.note.trim()}")
+            appendLine("${labels.note}: ${receipt.note.trim()}")
         }
         appendLine()
 
@@ -200,32 +238,35 @@ object ReceiptFormatter {
                 appendLine("  _${item.variantSummary.trim()}_")
             }
             if (!item.note.isNullOrBlank()) {
-                appendLine("  _Note: ${item.note.trim()}_")
+                appendLine("  _${labels.note}: ${item.note.trim()}_")
             }
         }
         appendLine()
 
         if (receipt.discountIdr > 0 || receipt.charges.isNotEmpty()) {
             val sub = if (receipt.subtotalIdr > 0) receipt.subtotalIdr else receipt.items.sumOf { it.lineTotalIdr }
-            appendLine("Subtotal: ${formatRupiah(sub)}")
+            appendLine("${labels.subtotal}: ${formatRupiah(sub)}")
             if (receipt.discountIdr > 0) {
-                appendLine("Discount: -${formatRupiah(receipt.discountIdr)}")
+                appendLine("${labels.discount}: -${formatRupiah(receipt.discountIdr)}")
             }
             receipt.charges.forEach { charge ->
                 appendLine("${charge.name}: ${formatRupiah(charge.amountIdr)}")
             }
         }
-        appendLine("*Total: ${formatRupiah(receipt.grandTotalIdr)}*")
+        appendLine("*${labels.total}: ${formatRupiah(receipt.grandTotalIdr)}*")
         val cleanExtra = extraInfo?.trim().orEmpty()
         if (cleanExtra.isNotEmpty()) {
             appendLine()
             appendLine(cleanExtra)
         }
         appendLine()
-        append("Thank you!")
+        append(labels.thankYou)
     }
 
-    fun buildEscPosBytes(receipt: ReceiptData): ByteArray {
+    fun buildEscPosBytes(
+        receipt: ReceiptData,
+        labels: ReceiptLabels = ReceiptLabels(),
+    ): ByteArray {
         val out = ByteArrayOutputStream()
         fun writeLine(text: String) {
             out.write(text.toByteArray(Charsets.US_ASCII))
@@ -255,23 +296,23 @@ object ReceiptFormatter {
         out.write(ESC_ALIGN_LEFT)
         writeLine(sanitizeAscii("${receipt.orderDate} | ${receipt.orderNumber}"))
         if (!receipt.customerName.isNullOrBlank()) {
-            writeLine(sanitizeAscii("Customer: ${receipt.customerName.trim()}"))
+            writeLine(sanitizeAscii("${labels.customer}: ${receipt.customerName.trim()}"))
         }
         if (!receipt.note.isNullOrBlank()) {
-            writeLine(sanitizeAscii("Note: ${receipt.note.trim()}"))
+            writeLine(sanitizeAscii("${labels.note}: ${receipt.note.trim()}"))
         }
         writeLine(SEPARATOR)
 
         receipt.items.forEach { item ->
-            formatReceiptItemLines(item).forEach { writeLine(it) }
+            formatReceiptItemLines(item, labels).forEach { writeLine(it) }
         }
 
         writeLine(SEPARATOR)
         if (receipt.discountIdr > 0 || receipt.charges.isNotEmpty()) {
             val sub = if (receipt.subtotalIdr > 0) receipt.subtotalIdr else receipt.items.sumOf { it.lineTotalIdr }
-            writeLine(formatTwoColumns("Subtotal:", formatRupiah(sub)))
+            writeLine(formatTwoColumns("${labels.subtotal}:", formatRupiah(sub)))
             if (receipt.discountIdr > 0) {
-                writeLine(formatTwoColumns("Discount:", "-${formatRupiah(receipt.discountIdr)}"))
+                writeLine(formatTwoColumns("${labels.discount}:", "-${formatRupiah(receipt.discountIdr)}"))
             }
             receipt.charges.forEach { charge ->
                 writeLine(formatTwoColumns("${charge.name}:", formatRupiah(charge.amountIdr)))
@@ -280,7 +321,7 @@ object ReceiptFormatter {
         out.write(ESC_BOLD_ON)
         writeLine(
             formatTwoColumns(
-                left = "Grand Total:",
+                left = "${labels.grandTotal}:",
                 right = formatRupiah(receipt.grandTotalIdr),
             ),
         )
@@ -289,8 +330,8 @@ object ReceiptFormatter {
         // Centered footer
         out.write(ESC_ALIGN_CENTER)
         writeLine("")
-        writeLine("Thank you!")
-        writeLine("by PamanKasir")
+        writeLine(labels.thankYou)
+        writeLine(labels.footerBrand)
 
         // Feed paper past tear bar
         out.write("\n\n\n\n".toByteArray(Charsets.US_ASCII))

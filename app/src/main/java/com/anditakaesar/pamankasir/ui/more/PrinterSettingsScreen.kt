@@ -39,7 +39,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -72,6 +74,7 @@ fun PrinterSettingsScreen(
 ) {
     val scope = rememberCoroutineScope()
     var hasPermission by remember { mutableStateOf(printerManager.hasBluetoothPermission()) }
+    val context = LocalContext.current
     var savedPrinter by remember { mutableStateOf(printerManager.getSavedPrinter()) }
     var pairedDevices by remember { mutableStateOf<List<PairedPrinterDevice>>(emptyList()) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
@@ -83,7 +86,7 @@ fun PrinterSettingsScreen(
             .onSuccess { devices ->
                 pairedDevices = devices
                 if (devices.isEmpty()) {
-                    statusMessage = "No paired Bluetooth devices found. Pair your 58mm printer in Android Settings first."
+                    statusMessage = context.getString(R.string.printer_no_paired_devices)
                     isErrorStatus = false
                 } else {
                     statusMessage = null
@@ -103,7 +106,7 @@ fun PrinterSettingsScreen(
         if (granted) {
             refreshDevices()
         } else {
-            statusMessage = "Bluetooth permission is required to list and connect to printers."
+            statusMessage = context.getString(R.string.printer_permission_required)
             isErrorStatus = true
         }
     }
@@ -118,11 +121,11 @@ fun PrinterSettingsScreen(
         containerColor = SurfaceBackground,
         topBar = {
             PamanKasirBackTopBar(
-                title = "Thermal Printer (58mm)",
+                title = stringResource(R.string.printer_title),
                 onBackClick = onBackClick,
                 trailingContent = {
                     Text(
-                        text = "Refresh",
+                        text = stringResource(R.string.printer_refresh_cd),
                         color = PrimaryTeal,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -153,7 +156,7 @@ fun PrinterSettingsScreen(
                                 onClick = {
                                     printerManager.clearSavedPrinter()
                                     savedPrinter = null
-                                    statusMessage = "Saved printer cleared."
+                                    statusMessage = context.getString(R.string.printer_cleared)
                                     isErrorStatus = false
                                 },
                                 shape = RoundedCornerShape(12.dp),
@@ -166,22 +169,26 @@ fun PrinterSettingsScreen(
                                     .weight(1f)
                                     .height(48.dp),
                             ) {
-                                Text("Disconnect", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    stringResource(R.string.printer_disconnect),
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
                             }
                         }
 
                         Button(
                             onClick = {
                                 isPrinting = true
-                                statusMessage = "Sending test receipt..."
+                                statusMessage = context.getString(R.string.printer_sending_test)
                                 isErrorStatus = false
                                 scope.launch {
                                     val testReceipt = ReceiptData(
                                         storeName = storeName,
                                         orderDate = "2026-12-06 06:50",
                                         orderNumber = "#TEST-001",
-                                        customerName = "Test Customer",
-                                        note = "58mm ESC/POS test print",
+                                        customerName = context.getString(R.string.printer_test_customer),
+                                        note = context.getString(R.string.printer_test_note),
                                         items = listOf(
                                             ReceiptLineItem("Iced Oat Latte", 2, 70_000, "Regular, Oat Milk"),
                                             ReceiptLineItem("Matcha Latte", 1, 32_000, "Less Sugar"),
@@ -190,11 +197,11 @@ fun PrinterSettingsScreen(
                                     )
                                     printerManager.printReceipt(testReceipt)
                                         .onSuccess {
-                                            statusMessage = "Test receipt sent successfully!"
+                                            statusMessage = context.getString(R.string.printer_test_success)
                                             isErrorStatus = false
                                         }
                                         .onFailure { err ->
-                                            statusMessage = err.message ?: "Failed to print"
+                                            statusMessage = err.message ?: context.getString(R.string.printer_failed)
                                             isErrorStatus = true
                                         }
                                     isPrinting = false
@@ -217,7 +224,9 @@ fun PrinterSettingsScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = if (isPrinting) "Printing..." else "Test Print",
+                                text = stringResource(
+                                    if (isPrinting) R.string.printer_printing else R.string.printer_test_print,
+                                ),
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
                             )
@@ -242,9 +251,9 @@ fun PrinterSettingsScreen(
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text(
                         text = if (savedPrinter != null) {
-                            "Selected: ${savedPrinter!!.name}"
+                            stringResource(R.string.printer_selected_name, savedPrinter!!.name)
                         } else {
-                            "No Printer Selected"
+                            stringResource(R.string.printer_none_selected)
                         },
                         color = OnPrimaryContainerTeal,
                         fontSize = 14.sp,
@@ -253,7 +262,7 @@ fun PrinterSettingsScreen(
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = savedPrinter?.address
-                            ?: "Pair your 58mm Bluetooth thermal printer in Android Settings, then select it below.",
+                            ?: stringResource(R.string.printer_pair_hint),
                         color = OnPrimaryContainerTeal,
                         fontSize = 12.sp,
                     )
@@ -270,7 +279,11 @@ fun PrinterSettingsScreen(
                     ),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("Grant Bluetooth Permission", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        stringResource(R.string.printer_grant_permission),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
                 }
             }
 
@@ -284,7 +297,7 @@ fun PrinterSettingsScreen(
             }
 
             Text(
-                text = "Paired Bluetooth Devices",
+                text = stringResource(R.string.printer_paired_devices_title),
                 color = TextSecondary,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -310,7 +323,7 @@ fun PrinterSettingsScreen(
                             .clickable {
                                 printerManager.savePrinter(device)
                                 savedPrinter = device
-                                statusMessage = "Saved ${device.name} as default printer."
+                                statusMessage = context.getString(R.string.printer_saved_default, device.name)
                                 isErrorStatus = false
                             },
                     ) {
@@ -347,7 +360,7 @@ fun PrinterSettingsScreen(
                             if (isSelected) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_check),
-                                    contentDescription = "Selected",
+                                    contentDescription = stringResource(R.string.label_selected),
                                     tint = PrimaryTeal,
                                     modifier = Modifier.size(20.dp),
                                 )

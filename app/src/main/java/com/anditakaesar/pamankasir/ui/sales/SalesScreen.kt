@@ -45,6 +45,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -127,8 +128,8 @@ fun SalesScreen(
         containerColor = SurfaceBackground,
         topBar = {
             SalesTopBar(
-                storeName = "$storeName POS",
-                registerStatus = "Register #01 • Active Menu",
+                storeName = stringResource(R.string.sales_header_title, storeName),
+                registerStatus = stringResource(R.string.sales_header_subtitle),
                 itemCount = totalItemCount,
                 onCartClick = { showCartSheet = true },
             )
@@ -167,7 +168,7 @@ fun SalesScreen(
                     PamanKasirSearchBar(
                         query = searchQuery,
                         onQueryChange = { searchQuery = it },
-                        placeholder = "Search active menu...",
+                        placeholder = stringResource(R.string.sales_search_placeholder),
                     )
                 }
                 Surface(
@@ -188,7 +189,9 @@ fun SalesScreen(
                             painter = painterResource(
                                 if (isGridView) R.drawable.ic_view_list else R.drawable.ic_grid_view,
                             ),
-                            contentDescription = if (isGridView) "Switch to list view" else "Switch to grid view",
+                            contentDescription = stringResource(
+                                if (isGridView) R.string.sales_switch_to_list else R.string.sales_switch_to_grid,
+                            ),
                             tint = TextPrimary,
                             modifier = Modifier.size(20.dp),
                         )
@@ -203,7 +206,7 @@ fun SalesScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 PamanKasirFilterChip(
-                    label = "All",
+                    label = stringResource(R.string.label_all),
                     selected = selectedCategoryId == null,
                     onClick = { selectedCategoryId = null },
                 )
@@ -343,7 +346,11 @@ private fun SalesTopBar(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = if (itemCount == 1) "1 item" else "$itemCount items",
+                            text = if (itemCount == 1) {
+                                stringResource(R.string.label_one_item)
+                            } else {
+                                stringResource(R.string.label_many_items, itemCount)
+                            },
                             color = OnPrimaryContainerTeal,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -366,7 +373,11 @@ private fun ProductCard(
 ) {
     val isInCart = quantity > 0
     val thumbStyle = categoryThumbStyle(menu.categoryName)
-    val tagLabel = if (menu.variantGroups.isNotEmpty()) "${menu.categoryName} • Var" else menu.categoryName
+    val tagLabel = if (menu.variantGroups.isNotEmpty()) {
+        stringResource(R.string.sales_category_var_suffix, menu.categoryName)
+    } else {
+        menu.categoryName
+    }
 
     Surface(
         color = SurfaceWhite,
@@ -473,14 +484,14 @@ private fun ProductCard(
                     if (isInCart) {
                         QtyIconButton(
                             iconRes = R.drawable.ic_remove,
-                            contentDescription = "Decrease ${menu.name}",
+                            contentDescription = stringResource(R.string.sales_decrease_item, menu.name),
                             backgroundColor = SurfaceVariantLight,
                             onClick = onDecrement,
                         )
                     }
                     QtyIconButton(
                         iconRes = R.drawable.ic_add,
-                        contentDescription = "Increase ${menu.name}",
+                        contentDescription = stringResource(R.string.sales_increase_item, menu.name),
                         backgroundColor = if (isInCart) PrimaryContainerMint else SurfaceVariantLight,
                         onClick = onIncrement,
                     )
@@ -563,7 +574,7 @@ private fun ProductListRow(
                     )
                     if (menu.variantGroups.isNotEmpty()) {
                         Text(
-                            text = "• Options",
+                            text = stringResource(R.string.sales_options_suffix),
                             color = TextSecondary,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
@@ -579,7 +590,7 @@ private fun ProductListRow(
                 if (isInCart) {
                     QtyIconButton(
                         iconRes = R.drawable.ic_remove,
-                        contentDescription = "Decrease ${menu.name}",
+                        contentDescription = stringResource(R.string.sales_decrease_item, menu.name),
                         backgroundColor = SurfaceVariantLight,
                         onClick = onDecrement,
                     )
@@ -592,7 +603,7 @@ private fun ProductListRow(
                 }
                 QtyIconButton(
                     iconRes = R.drawable.ic_add,
-                    contentDescription = "Increase ${menu.name}",
+                    contentDescription = stringResource(R.string.sales_increase_item, menu.name),
                     backgroundColor = if (isInCart) PrimaryContainerMint else SurfaceVariantLight,
                     onClick = onIncrement,
                 )
@@ -652,7 +663,7 @@ private fun CheckoutBar(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Clear",
+                        text = stringResource(R.string.action_clear),
                         color = ErrorRed,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -680,7 +691,7 @@ private fun CheckoutBar(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(
-                            text = "Order Detail ($totalItemCount)",
+                            text = stringResource(R.string.sales_order_detail_button, totalItemCount),
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
                         )

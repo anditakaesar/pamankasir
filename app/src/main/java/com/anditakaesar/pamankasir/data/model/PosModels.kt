@@ -1,8 +1,18 @@
 package com.anditakaesar.pamankasir.data.model
 
-enum class DbOrderType(val dbValue: String, val label: String) {
-    DINE_IN("dine_in", "Dine In"),
-    TAKEAWAY("takeaway", "Takeaway");
+import android.content.Context
+import androidx.annotation.StringRes
+import com.anditakaesar.pamankasir.R
+
+enum class DbOrderType(
+    val dbValue: String,
+    val label: String,
+    @param:StringRes val labelRes: Int,
+) {
+    DINE_IN("dine_in", "Dine In", R.string.order_type_dine_in),
+    TAKEAWAY("takeaway", "Takeaway", R.string.order_type_takeaway);
+
+    fun localizedLabel(context: Context): String = context.getString(labelRes)
 
     companion object {
         fun fromDb(value: String): DbOrderType =
@@ -21,10 +31,16 @@ enum class DbOrderStatus(val dbValue: String) {
     }
 }
 
-enum class DbPaymentMethod(val dbValue: String, val label: String) {
-    CASH("cash", "Cash"),
-    QRIS("qris", "QRIS"),
-    CARD("card", "Card");
+enum class DbPaymentMethod(
+    val dbValue: String,
+    val label: String,
+    @param:StringRes val labelRes: Int,
+) {
+    CASH("cash", "Cash", R.string.payment_method_cash),
+    QRIS("qris", "QRIS", R.string.payment_method_qris),
+    CARD("card", "Card", R.string.payment_method_card);
+
+    fun localizedLabel(context: Context): String = context.getString(labelRes)
 
     companion object {
         fun fromDb(value: String): DbPaymentMethod =
@@ -32,10 +48,16 @@ enum class DbPaymentMethod(val dbValue: String, val label: String) {
     }
 }
 
-enum class DbChargeType(val dbValue: String, val label: String) {
-    FIXED("fixed", "Fixed Amount (Rp)"),
-    PERCENTAGE("percentage", "Percentage (%)"),
-    VARIABLE("variable", "Open Amount (Rp)");
+enum class DbChargeType(
+    val dbValue: String,
+    val label: String,
+    @param:StringRes val labelRes: Int,
+) {
+    FIXED("fixed", "Fixed Amount (Rp)", R.string.charge_type_fixed),
+    PERCENTAGE("percentage", "Percentage (%)", R.string.charge_type_percentage),
+    VARIABLE("variable", "Open Amount (Rp)", R.string.charge_type_variable);
+
+    fun localizedLabel(context: Context): String = context.getString(labelRes)
 
     companion object {
         fun fromDb(value: String): DbChargeType =
@@ -108,6 +130,16 @@ data class VariantGroupWithOptions(
         maxSelect != null && minSelect == maxSelect -> "Required • Pick $minSelect"
         maxSelect != null && minSelect == 0 -> "Optional • Up to $maxSelect"
         else -> "Pick $minSelect–$maxSelect"
+    }
+
+    fun selectionRuleSummary(context: Context): String = when {
+        minSelect == 0 && maxSelect == 1 -> context.getString(R.string.variant_rule_optional_single)
+        minSelect == 1 && maxSelect == 1 -> context.getString(R.string.variant_rule_required_single)
+        minSelect == 0 && maxSelect == null -> context.getString(R.string.variant_rule_optional_multiple)
+        minSelect > 0 && maxSelect == null -> context.getString(R.string.variant_rule_required_min, minSelect)
+        maxSelect != null && minSelect == maxSelect -> context.getString(R.string.variant_rule_required_exact, minSelect)
+        maxSelect != null && minSelect == 0 -> context.getString(R.string.variant_rule_optional_max, maxSelect)
+        else -> context.getString(R.string.variant_rule_range, minSelect, maxSelect ?: minSelect)
     }
 }
 

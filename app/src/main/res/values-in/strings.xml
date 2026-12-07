@@ -1,0 +1,311 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Paman Kasir</string>
+
+    <!-- Navigasi Bawah -->
+    <string name="nav_sales">Penjualan</string>
+    <string name="nav_orders">Pesanan</string>
+    <string name="nav_edit_menu">Atur Menu</string>
+    <string name="nav_more">Lainnya</string>
+
+    <!-- Aksi & Label Umum -->
+    <string name="action_back">Kembali</string>
+    <string name="action_search">Cari</string>
+    <string name="action_cancel">Batal</string>
+    <string name="action_save">Simpan</string>
+    <string name="action_add">Tambah</string>
+    <string name="action_delete">Hapus</string>
+    <string name="action_close">Tutup</string>
+    <string name="action_clear">Kosongkan</string>
+    <string name="action_update">Perbarui</string>
+    <string name="action_apply">Terapkan</string>
+    <string name="action_remove">Hapus</string>
+    <string name="action_decrease">Kurangi</string>
+    <string name="action_increase">Tambah</string>
+    <string name="action_decrease_quantity">Kurangi jumlah</string>
+    <string name="action_increase_quantity">Tambah jumlah</string>
+    <string name="label_all">Semua</string>
+    <string name="label_currency_rp">Rp</string>
+    <string name="label_currency_plus_rp">+Rp</string>
+    <string name="label_optional">Opsional</string>
+    <string name="label_required">Wajib</string>
+    <string name="label_active">Aktif</string>
+    <string name="label_inactive">Nonaktif</string>
+    <string name="label_selected">Dipilih</string>
+    <string name="label_one_item">1 item</string>
+    <string name="label_many_items">%1$d item</string>
+
+    <!-- Enum & Aturan Domain -->
+    <string name="order_type_dine_in">Makan di Tempat</string>
+    <string name="order_type_takeaway">Bawa Pulang</string>
+    <string name="payment_method_cash">Tunai</string>
+    <string name="payment_method_qris">QRIS</string>
+    <string name="payment_method_card">Kartu</string>
+    <string name="charge_type_fixed">Nominal Tetap (Rp)</string>
+    <string name="charge_type_percentage">Persentase (%)</string>
+    <string name="charge_type_variable">Nominal Bebas (Rp)</string>
+    <string name="variant_rule_optional_single">Opsional • 0–1</string>
+    <string name="variant_rule_required_single">Wajib • 1</string>
+    <string name="variant_rule_optional_multiple">Opsional • Banyak</string>
+    <string name="variant_rule_required_min">Wajib • Min %1$d</string>
+    <string name="variant_rule_required_exact">Wajib • Pilih %1$d</string>
+    <string name="variant_rule_optional_max">Opsional • Maks %1$d</string>
+    <string name="variant_rule_range">Pilih %1$d–%2$d</string>
+
+    <!-- Layar Penjualan & Keranjang -->
+    <string name="sales_header_title">Kasir %1$s</string>
+    <string name="sales_header_subtitle">Kasir #01 • Menu Aktif</string>
+    <string name="sales_search_placeholder">Cari menu aktif...</string>
+    <string name="sales_switch_to_list">Ubah ke tampilan daftar</string>
+    <string name="sales_switch_to_grid">Ubah ke tampilan kisi</string>
+    <string name="sales_category_var_suffix">%1$s • Var</string>
+    <string name="sales_options_suffix">• Opsi</string>
+    <string name="sales_decrease_item">Kurangi %1$s</string>
+    <string name="sales_increase_item">Tambah %1$s</string>
+    <string name="sales_order_detail_button">Detail Pesanan (%1$d)</string>
+    <string name="cart_current_order">Pesanan Saat Ini</string>
+    <string name="cart_summary_with_total">%1$s • %2$s</string>
+    <string name="cart_no_items_added">Belum ada item ditambahkan</string>
+    <string name="cart_empty_message">Keranjang masih kosong. Ketuk menu untuk menambahkan.</string>
+    <string name="cart_item_note">Catatan: %1$s</string>
+
+    <!-- Lembar Pilih Varian -->
+    <string name="variant_sheet_base_price">Harga dasar: %1$s</string>
+    <string name="variant_sheet_item_note_label">Catatan Item (opsional)</string>
+    <string name="variant_sheet_item_note_placeholder">cth. Es sedikit, ekstra panas...</string>
+    <string name="variant_sheet_add_button">Tambah • %1$s</string>
+    <string name="variant_sheet_option_with_price">%1$s (+%2$s)</string>
+    <string name="variant_sheet_rule_min">Min %1$d (%2$d dipilih)</string>
+    <string name="variant_sheet_rule_exact">Pilih %1$d (%2$d/%1$d)</string>
+    <string name="variant_sheet_rule_max">Maks %1$d (%2$d/%1$d)</string>
+    <string name="variant_sheet_rule_range">Pilih %1$d–%2$d (%3$d/%2$d)</string>
+
+    <!-- Detail Pesanan & Pembayaran -->
+    <string name="order_detail_title">Detail Pesanan</string>
+    <string name="order_detail_clear_order">Hapus pesanan</string>
+    <string name="order_status_unsettled">BELUM LUNAS</string>
+    <string name="order_detail_share_whatsapp_cd">Bagikan lewat WhatsApp</string>
+    <string name="order_detail_whatsapp">WhatsApp</string>
+    <string name="order_detail_pay_button">Bayar • %1$s</string>
+    <string name="order_detail_customer_label">Nama Pelanggan (Opsional)</string>
+    <string name="order_detail_customer_placeholder">cth. Budi — untuk panggilan pesanan</string>
+    <string name="order_detail_note_label">Catatan (Opsional)</string>
+    <string name="order_detail_note_placeholder">cth. Es sedikit, ekstra shot...</string>
+    <string name="order_detail_discount_label">Diskon (Opsional)</string>
+    <string name="order_detail_additional_charges">Biaya Tambahan</string>
+    <string name="order_detail_enter_rp">Isi Rp</string>
+    <string name="order_detail_order_items">Daftar Pesanan (%1$d)</string>
+    <string name="order_detail_add_more">+ Tambah lagi</string>
+    <string name="order_detail_subtotal_items">Subtotal (%1$d item)</string>
+    <string name="order_detail_discount">Diskon</string>
+    <string name="order_detail_tax">Pajak</string>
+    <string name="order_detail_total">Total</string>
+    <string name="order_detail_charge_amount_label">Nominal (IDR)</string>
+    <string name="order_detail_charge_amount_placeholder">cth. 15000</string>
+    <string name="order_detail_unit_price_each">%1$s / pcs</string>
+    <string name="payment_title">Pembayaran</string>
+    <string name="payment_walk_in">Langsung</string>
+    <string name="payment_exact">Uang Pas</string>
+    <string name="payment_print_preview">Pratinjau Struk</string>
+    <string name="payment_confirm_button">Konfirmasi Bayar • %1$s</string>
+    <string name="payment_total_due_header">Total Tagihan • %1$s (%2$s)</string>
+    <string name="payment_method_title">Metode Pembayaran</string>
+    <string name="payment_quick_cash">Nominal Tunai Cepat</string>
+    <string name="payment_cash_received">Uang Diterima</string>
+    <string name="payment_change_due">Kembalian</string>
+
+    <!-- Riwayat Pesanan -->
+    <string name="orders_title">Pesanan</string>
+    <string name="orders_completed_count">%1$d transaksi selesai</string>
+    <string name="orders_search_placeholder">Cari no. pesanan atau pelanggan...</string>
+    <string name="orders_empty">Belum ada pesanan selesai</string>
+    <string name="orders_paid_summary">Lunas • %1$s</string>
+
+    <!-- Kelola Menu, Kategori & Varian -->
+    <string name="edit_menu_title">Atur Menu</string>
+    <string name="edit_menu_subtitle">%1$d item • %2$d aktif</string>
+    <string name="edit_menu_variants">Varian</string>
+    <string name="edit_menu_add_item">Tambah Menu</string>
+    <string name="edit_menu_filter_placeholder">Cari item menu...</string>
+    <string name="edit_menu_var_count_suffix"> • %1$d var</string>
+    <string name="edit_menu_item_cd">Ubah %1$s</string>
+    <string name="edit_menu_item_add_title">Tambah Menu</string>
+    <string name="edit_menu_item_edit_title">Ubah Menu</string>
+    <string name="edit_menu_item_delete_cd">Hapus menu</string>
+    <string name="edit_menu_item_save">Simpan Menu</string>
+    <string name="edit_menu_item_image_cd">Foto menu</string>
+    <string name="edit_menu_item_optimizing_image">Mengoptimalkan gambar...</string>
+    <string name="edit_menu_item_tap_add_image">Ketuk untuk tambah foto produk</string>
+    <string name="edit_menu_item_optimizing">Mengoptimalkan...</string>
+    <string name="edit_menu_item_tap_change">Ketuk untuk ganti</string>
+    <string name="edit_menu_item_remove_image">Hapus foto</string>
+    <string name="edit_menu_item_name_label">Nama Menu</string>
+    <string name="edit_menu_item_name_placeholder">cth. Es Kopi Susu Oat</string>
+    <string name="edit_menu_item_price_label">Harga</string>
+    <string name="edit_menu_item_category_label">Kategori</string>
+    <string name="edit_menu_item_attach_variants">Pasang Varian</string>
+    <string name="edit_menu_item_manage_variants">Kelola →</string>
+    <string name="edit_menu_item_active_title">Tampil di Menu Penjualan</string>
+    <string name="edit_menu_item_active_subtitle">Tampilkan item ini di layar Kasir</string>
+
+    <string name="categories_title">Kategori</string>
+    <string name="categories_search_placeholder">Cari kategori...</string>
+    <string name="categories_empty">Belum ada kategori. Ketuk Tambah untuk membuat.</string>
+    <string name="categories_no_match">Tidak ada kategori yang cocok.</string>
+    <string name="categories_delete_title">Hapus \"%1$s\"?</string>
+    <string name="categories_delete_in_use">%1$d item menu memakai kategori ini dan akan menjadi tanpa kategori.</string>
+    <string name="categories_delete_confirm">Kategori ini akan dihapus secara permanen.</string>
+    <string name="categories_one_menu_item">1 item menu</string>
+    <string name="categories_many_menu_items">%1$d item menu</string>
+    <string name="categories_item_order_subtitle">%1$s • Urutan #%2$d</string>
+    <string name="categories_edit_cd">Ubah kategori</string>
+    <string name="categories_delete_cd">Hapus kategori</string>
+    <string name="categories_dialog_add_title">Tambah Kategori</string>
+    <string name="categories_dialog_edit_title">Ubah Kategori</string>
+    <string name="categories_name_label">Nama Kategori</string>
+    <string name="categories_name_placeholder">cth. Kue &amp; Roti</string>
+    <string name="categories_duplicate_error">Kategori dengan nama ini sudah ada</string>
+    <string name="categories_sort_order_label">Urutan Tampil</string>
+
+    <string name="variants_title">Varian</string>
+    <string name="variants_search_placeholder">Cari grup varian...</string>
+    <string name="variants_group_subtitle">%1$s • %2$d menu</string>
+    <string name="variants_edit_cd">Ubah %1$s</string>
+    <string name="edit_variant_add_title">Tambah Varian</string>
+    <string name="edit_variant_edit_title">Ubah Varian</string>
+    <string name="edit_variant_delete_cd">Hapus grup varian</string>
+    <string name="edit_variant_save">Simpan Varian</string>
+    <string name="edit_variant_preset_optional">Opsional (0–1)</string>
+    <string name="edit_variant_preset_required">Wajib (1)</string>
+    <string name="edit_variant_preset_multiple">Banyak (0+)</string>
+    <string name="edit_variant_preset_custom">Kustom</string>
+    <string name="edit_variant_error_name">Mohon masukkan nama grup varian.</string>
+    <string name="edit_variant_error_option">Tambahkan minimal satu opsi bernama.</string>
+    <string name="edit_variant_error_min">Pilihan minimum (%1$d) tidak boleh melebihi jumlah opsi (%2$d).</string>
+    <string name="edit_variant_name_label">Nama Grup Varian</string>
+    <string name="edit_variant_name_placeholder">cth. Ukuran Gelas</string>
+    <string name="edit_variant_selection_rule">Aturan Pilihan</string>
+    <string name="edit_variant_min_selected">Pilihan minimum</string>
+    <string name="edit_variant_max_selected">Pilihan maksimum</string>
+    <string name="edit_variant_no_limit">Tanpa batas</string>
+    <string name="edit_variant_options_title">Opsi Varian</string>
+    <string name="edit_variant_option_placeholder">Nama opsi</string>
+    <string name="edit_variant_remove_option_cd">Hapus %1$s</string>
+    <string name="edit_variant_add_option">Tambah Opsi</string>
+
+    <!-- Lainnya & Pengaturan -->
+    <string name="more_title">Lainnya</string>
+    <string name="more_subtitle">Pengaturan toko &amp; kasir</string>
+    <string name="more_language_title">Bahasa</string>
+    <string name="more_language_dialog_title">Pilih Bahasa</string>
+    <string name="more_store_detail_title">Detail Toko</string>
+    <string name="more_store_detail_empty">Atur profil toko</string>
+    <string name="more_categories_title">Kategori Menu</string>
+    <string name="more_categories_subtitle">%1$d kategori diatur</string>
+    <string name="more_variants_title">Varian Menu</string>
+    <string name="more_variants_subtitle">%1$d grup varian diatur</string>
+    <string name="more_printer_title">Printer Termal (58mm)</string>
+    <string name="more_printer_not_configured">Belum diatur • Ketuk untuk memilih</string>
+    <string name="more_whatsapp_title">Template WhatsApp</string>
+    <string name="more_whatsapp_configured">Template sudah diatur</string>
+    <string name="more_whatsapp_empty">Tambah no. rekening / catatan</string>
+    <string name="more_charges_title">Biaya Tambahan</string>
+    <string name="more_charges_subtitle">%1$d aturan diatur (Pajak, Layanan, Biaya)</string>
+    <string name="more_license_title">Lisensi</string>
+    <string name="more_license_subtitle">CC BY-ND 4.0 • Lisensi perangkat lunak</string>
+    <string name="more_eula_title">EULA</string>
+    <string name="more_eula_subtitle">Perjanjian Lisensi Pengguna Akhir</string>
+    <string name="more_version_footer">Paman Kasir v%1$s (%2$d)\nDibuat %3$s</string>
+
+    <string name="store_detail_title">Detail Toko</string>
+    <string name="store_detail_save">Simpan Toko</string>
+    <string name="store_detail_profile">Profil Toko</string>
+    <string name="store_detail_profile_subtitle">Ditampilkan di header kasir &amp; struk pelanggan</string>
+    <string name="store_detail_name_label">Nama Toko</string>
+    <string name="store_detail_address_label">Alamat Toko</string>
+    <string name="store_detail_phone_label">Telepon Toko</string>
+
+    <string name="printer_title">Printer Termal (58mm)</string>
+    <string name="printer_refresh_cd">Muat ulang</string>
+    <string name="printer_no_paired_devices">Tidak ada perangkat Bluetooth terpasang. Pasangkan printer 58mm di Pengaturan Android terlebih dahulu.</string>
+    <string name="printer_permission_required">Izin Bluetooth diperlukan untuk melihat dan menghubungkan printer.</string>
+    <string name="printer_cleared">Printer tersimpan dihapus.</string>
+    <string name="printer_disconnect">Putuskan</string>
+    <string name="printer_sending_test">Mengirim struk uji coba...</string>
+    <string name="printer_test_customer">Pelanggan Uji</string>
+    <string name="printer_test_note">Uji cetak ESC/POS 58mm</string>
+    <string name="printer_test_success">Struk uji coba berhasil dikirim!</string>
+    <string name="printer_failed">Gagal mencetak</string>
+    <string name="printer_printing">Mencetak...</string>
+    <string name="printer_test_print">Uji Cetak</string>
+    <string name="printer_selected_name">Dipilih: %1$s</string>
+    <string name="printer_none_selected">Belum Ada Printer Dipilih</string>
+    <string name="printer_pair_hint">Pasangkan printer termal Bluetooth 58mm di Pengaturan Android, lalu pilih di bawah ini.</string>
+    <string name="printer_grant_permission">Berikan Izin Bluetooth</string>
+    <string name="printer_paired_devices_title">Perangkat Bluetooth Terpasang</string>
+    <string name="printer_saved_default">%1$s disimpan sebagai printer utama.</string>
+    <string name="printer_default_name">Printer Termal</string>
+    <string name="printer_unknown_device">Perangkat Tidak Dikenal</string>
+    <string name="printer_bt_unsupported">Bluetooth tidak didukung di perangkat ini</string>
+    <string name="printer_bt_turn_on">Mohon aktifkan Bluetooth</string>
+    <string name="printer_bt_none_configured">Belum ada printer dipilih. Atur di Lainnya → Printer Termal</string>
+
+    <string name="whatsapp_template_title">Template WhatsApp</string>
+    <string name="whatsapp_template_save">Simpan Pengaturan</string>
+    <string name="whatsapp_preferred_app">Aplikasi WhatsApp Pilihan</string>
+    <string name="whatsapp_app_ask">Tanyakan bila keduanya terpasang</string>
+    <string name="whatsapp_app_standard">WhatsApp</string>
+    <string name="whatsapp_app_business">WhatsApp Business</string>
+    <string name="whatsapp_message_template">Template Pesan</string>
+    <string name="whatsapp_message_hint">Teks ini otomatis ditambahkan di bagian bawah setiap pesanan yang dibagikan lewat WhatsApp (misalnya nomor rekening atau petunjuk pembayaran).</string>
+    <string name="whatsapp_appended_label">Template Pesan Tambahan</string>
+    <string name="whatsapp_appended_placeholder">cth. Transfer BCA 1234567890\na/n Kopi &amp; Co.</string>
+    <string name="whatsapp_share_via_title">Bagikan lewat WhatsApp</string>
+    <string name="whatsapp_choose_app">Pilih aplikasi WhatsApp yang digunakan:</string>
+    <string name="whatsapp_always_use">Selalu gunakan aplikasi ini</string>
+    <string name="whatsapp_chooser_title">Bagikan Pesanan lewat</string>
+
+    <string name="charges_title">Biaya Tambahan</string>
+    <string name="charges_search_placeholder">Cari biaya...</string>
+    <string name="charges_empty">Belum ada biaya tambahan.\nKetuk Tambah untuk mengatur pajak, layanan, atau biaya lain.</string>
+    <string name="charges_no_match">Tidak ada biaya yang cocok.</string>
+    <string name="charges_rate_fixed">Tetap • %1$s</string>
+    <string name="charges_rate_percentage">Persentase • %1$s dari subtotal</string>
+    <string name="charges_rate_open_default">Bebas • Bawaan %1$s</string>
+    <string name="charges_rate_open_per_order">Bebas • Diisi per pesanan</string>
+    <string name="charges_mode_auto">Otomatis</string>
+    <string name="charges_edit_cd">Ubah biaya</string>
+    <string name="edit_charge_add_title">Tambah Biaya</string>
+    <string name="edit_charge_edit_title">Ubah Biaya</string>
+    <string name="edit_charge_delete_cd">Hapus biaya</string>
+    <string name="edit_charge_save">Simpan Biaya</string>
+    <string name="edit_charge_name_label">Nama Biaya</string>
+    <string name="edit_charge_name_placeholder">cth. Pajak (PB1), Biaya Layanan</string>
+    <string name="edit_charge_pricing_type">Tipe Perhitungan</string>
+    <string name="edit_charge_value_percentage">Persentase (% dari subtotal item)</string>
+    <string name="edit_charge_value_fixed">Nominal Tetap (IDR)</string>
+    <string name="edit_charge_value_variable">Nominal Bawaan (opsional, IDR)</string>
+    <string name="edit_charge_value_variable_placeholder">Kosongkan untuk diisi per pesanan</string>
+    <string name="edit_charge_auto_apply_title">Terapkan otomatis</string>
+    <string name="edit_charge_auto_apply_subtitle">Sertakan otomatis di setiap pesanan baru</string>
+    <string name="edit_charge_active_subtitle">Tersedia untuk dipilih di Detail Pesanan</string>
+    <string name="edit_charge_delete_title">Hapus \"%1$s\"?</string>
+    <string name="edit_charge_delete_message">Pesanan yang sudah selesai tetap menyimpan catatan nominal sebelumnya.</string>
+
+    <string name="legal_load_error">Tidak dapat memuat %1$s.</string>
+
+    <!-- Pratinjau Struk & Struk -->
+    <string name="print_preview_title">Pratinjau Struk • %1$s%2$s</string>
+    <string name="print_preview_print_success">Berhasil dicetak!</string>
+    <string name="print_preview_print_failed">Gagal mencetak</string>
+    <string name="print_preview_print_button">Cetak Struk</string>
+    <string name="receipt_customer">Pelanggan</string>
+    <string name="receipt_note">Catatan</string>
+    <string name="receipt_subtotal">Subtotal</string>
+    <string name="receipt_discount">Diskon</string>
+    <string name="receipt_grand_total">Total Akhir</string>
+    <string name="receipt_total">Total</string>
+    <string name="receipt_order_prefix">Pesanan</string>
+    <string name="receipt_thank_you">Terima kasih!</string>
+    <string name="receipt_footer_brand">oleh PamanKasir</string>
+</resources>

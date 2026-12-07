@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -102,14 +103,14 @@ fun EditMenuScreen(
                     ) {
                         Column {
                             Text(
-                                text = "Edit Menu",
+                                text = stringResource(R.string.edit_menu_title),
                                 color = TextPrimary,
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = "${menus.size} items • $activeCount active",
+                                text = stringResource(R.string.edit_menu_subtitle, menus.size, activeCount),
                                 color = TextSecondary,
                                 fontSize = 12.sp,
                             )
@@ -135,7 +136,7 @@ fun EditMenuScreen(
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
-                                        text = "Variants",
+                                        text = stringResource(R.string.edit_menu_variants),
                                         color = TextPrimary,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
@@ -162,7 +163,7 @@ fun EditMenuScreen(
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
-                                        text = "Add Item",
+                                        text = stringResource(R.string.edit_menu_add_item),
                                         color = OnPrimaryContainerTeal,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
@@ -192,7 +193,7 @@ fun EditMenuScreen(
             PamanKasirSearchBar(
                 query = searchQuery,
                 onQueryChange = { searchQuery = it },
-                placeholder = "Filter menu items...",
+                placeholder = stringResource(R.string.edit_menu_filter_placeholder),
             )
             Spacer(modifier = Modifier.height(12.dp))
             Row(
@@ -202,7 +203,7 @@ fun EditMenuScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 PamanKasirFilterChip(
-                    label = "All",
+                    label = stringResource(R.string.label_all),
                     selected = selectedCategoryId == null,
                     onClick = { selectedCategoryId = null },
                 )
@@ -281,14 +282,12 @@ private fun MenuManagementRowCard(
                     fontWeight = FontWeight.SemiBold,
                 )
                 Spacer(modifier = Modifier.height(2.dp))
-                val meta = buildString {
-                    append(menu.categoryName)
-                    append(" • ")
-                    append(formatRupiah(menu.priceIdr))
-                    if (menu.variantGroups.isNotEmpty()) {
-                        append(" • ${menu.variantGroups.size} var")
-                    }
+                val varSuffix = if (menu.variantGroups.isNotEmpty()) {
+                    stringResource(R.string.edit_menu_var_count_suffix, menu.variantGroups.size)
+                } else {
+                    ""
                 }
+                val meta = "${menu.categoryName} • ${formatRupiah(menu.priceIdr)}$varSuffix"
                 Text(
                     text = meta,
                     color = TextSecondary,
@@ -300,7 +299,7 @@ private fun MenuManagementRowCard(
                     shape = RoundedCornerShape(6.dp),
                 ) {
                     Text(
-                        text = if (menu.isActive) "Active" else "Inactive",
+                        text = stringResource(if (menu.isActive) R.string.label_active else R.string.label_inactive),
                         color = if (menu.isActive) StatusGreen else TextMuted,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -333,7 +332,7 @@ private fun MenuManagementRowCard(
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_edit),
-                        contentDescription = "Edit ${menu.name}",
+                        contentDescription = stringResource(R.string.edit_menu_item_cd, menu.name),
                         tint = TextPrimary,
                         modifier = Modifier.size(18.dp),
                     )

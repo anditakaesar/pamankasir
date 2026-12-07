@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -148,7 +149,7 @@ fun SelectVariantSheetContent(
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        text = "Base price: ${formatRupiah(menu.priceIdr)}",
+                        text = stringResource(R.string.variant_sheet_base_price, formatRupiah(menu.priceIdr)),
                         color = TextSecondary,
                         fontSize = 12.sp,
                     )
@@ -156,7 +157,7 @@ fun SelectVariantSheetContent(
             }
             Icon(
                 painter = painterResource(R.drawable.ic_close),
-                contentDescription = "Close",
+                contentDescription = stringResource(R.string.action_close),
                 tint = TextSecondary,
                 modifier = Modifier
                     .size(24.dp)
@@ -199,10 +200,10 @@ fun SelectVariantSheetContent(
         var itemNote by remember(menu.id) { mutableStateOf("") }
         Spacer(modifier = Modifier.height(14.dp))
         PamanKasirLabeledField(
-            label = "Item Note (optional)",
+            label = stringResource(R.string.variant_sheet_item_note_label),
             value = itemNote,
             onValueChange = { itemNote = it },
-            placeholder = "e.g. Less ice, extra hot...",
+            placeholder = stringResource(R.string.variant_sheet_item_note_placeholder),
             leadingIconRes = R.drawable.ic_edit_note,
         )
 
@@ -225,7 +226,7 @@ fun SelectVariantSheetContent(
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_remove),
-                        contentDescription = "Decrease quantity",
+                        contentDescription = stringResource(R.string.action_decrease_quantity),
                         tint = TextPrimary,
                         modifier = Modifier
                             .size(18.dp)
@@ -239,7 +240,7 @@ fun SelectVariantSheetContent(
                     )
                     Icon(
                         painter = painterResource(R.drawable.ic_add),
-                        contentDescription = "Increase quantity",
+                        contentDescription = stringResource(R.string.action_increase_quantity),
                         tint = TextPrimary,
                         modifier = Modifier
                             .size(18.dp)
@@ -261,7 +262,7 @@ fun SelectVariantSheetContent(
                     .height(48.dp),
             ) {
                 Text(
-                    text = "Add • ${formatRupiah(totalPrice)}",
+                    text = stringResource(R.string.variant_sheet_add_button, formatRupiah(totalPrice)),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -294,7 +295,11 @@ private fun VariantChoiceGroup(
         ) {
             group.options.forEach { option ->
                 val label = if (option.additionalPriceIdr > 0) {
-                    "${option.name} (+${formatRupiah(option.additionalPriceIdr)})"
+                    stringResource(
+                        R.string.variant_sheet_option_with_price,
+                        option.name,
+                        formatRupiah(option.additionalPriceIdr),
+                    )
                 } else {
                     option.name
                 }
@@ -308,17 +313,23 @@ private fun VariantChoiceGroup(
     }
 }
 
+@Composable
 private fun buildGroupHeaderLabel(group: VariantGroupWithOptions, selectedCount: Int): String {
     val suffix = when {
-        group.minSelect == 0 && group.maxSelect == 1 -> "Optional"
-        group.minSelect == 1 && group.maxSelect == 1 -> "Required"
-        group.minSelect == 0 && group.maxSelect == null -> "Optional • Multiple"
-        group.minSelect > 0 && group.maxSelect == null -> "Min ${group.minSelect} ($selectedCount selected)"
+        group.minSelect == 0 && group.maxSelect == 1 -> stringResource(R.string.label_optional)
+        group.minSelect == 1 && group.maxSelect == 1 -> stringResource(R.string.label_required)
+        group.minSelect == 0 && group.maxSelect == null -> stringResource(R.string.variant_rule_optional_multiple)
+        group.minSelect > 0 && group.maxSelect == null -> stringResource(R.string.variant_sheet_rule_min, group.minSelect, selectedCount)
         group.maxSelect != null && group.minSelect == group.maxSelect ->
-            "Pick ${group.minSelect} ($selectedCount/${group.minSelect})"
+            stringResource(R.string.variant_sheet_rule_exact, group.minSelect, selectedCount)
         group.maxSelect != null && group.minSelect == 0 ->
-            "Up to ${group.maxSelect} ($selectedCount/${group.maxSelect})"
-        else -> "Pick ${group.minSelect}–${group.maxSelect} ($selectedCount/${group.maxSelect})"
+            stringResource(R.string.variant_sheet_rule_max, group.maxSelect, selectedCount)
+        else -> stringResource(
+            R.string.variant_sheet_rule_range,
+            group.minSelect,
+            group.maxSelect ?: group.minSelect,
+            selectedCount,
+        )
     }
     return "${group.name} • $suffix"
 }
