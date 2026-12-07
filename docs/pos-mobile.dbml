@@ -1,0 +1,305 @@
+// Paman Kasir — Mobile Point of Sale (POS) Database Schema
+// Matches the 11-screen Material Design 3 POS interface (IDR, no decimal cents)
+
+Project paman_kasir {
+  database_type: 'SQLite'
+  Note: '''
+    # Paman Kasir — Mobile POS Database Schema
+    Supports:
+    - Store profile (name, address, phone)
+    - Menu management (name, IDR price, image, active status)
+    - Reusable variant groups & options attachable to any menu
+    - Sales register, order detail (optional customer name & note, dine-in/takeaway)
+    - Cash / QRIS / Card payments and order history
+  '''
+}
+
+// ==========================================
+// Enums
+// ==========================================
+
+Enum order_type {
+  dine_in
+  takeaway
+}
+
+Enum order_status {
+  draft     [note: 'Active cart before payment']
+  paid      [note: 'Completed sale']
+  cancelled [note: 'Cleared or voided order']
+}
+
+Enum payment_method {
+  cash
+  qris
+  card
+}
+
+Enum charge_type {
+  fixed      [note: 'Fixed IDR amount added to order']
+  percentage [note: 'Percentage of item subtotal in basis points (e.g. 1000 = 10%)']
+  variable   [note: 'Open IDR amount entered per order (e.g. Ongkir / courier fee)']
+}
+
+// ==========================================
+// Reusable Partials
+// ==========================================
+
+TablePartial timestamps {
+  created_at timestamp [not null, default: `now()`]
+  updated_at timestamp [not null, default: `now()`]
+}
+
+// ==========================================
+// Store Configuration
+// ==========================================
+
+Table stores [headercolor: #006A60] {
+  id integer [pk, increment]
+  name varchar [not null, note: 'Store display name shown on POS header & receipts']
+  address text [null, note: 'Store street address']
+  phone varchar [null, note: 'Store contact phone number']
+  currency_code varchar(3) [not null, default: 'IDR']
+  tax_rate_bps integer [not null, default: 0, note: 'Tax rate in basis points (e.g. 1000 = 10%)']
+
+  ~timestamps
+
+  Note: 'Stores shop profile and currency/tax settings (Store Detail screen)'
+}
+
+Table additional_charges [headercolor: #006A60] {
+  id integer [pk, increment]
+  store_id integer [not null, ref: > stores.id]
+  name varchar [not null, note: 'e.g. Tax (PB1), Service Charge, Packaging Fee']
+  charge_type charge_type [not null, default: 'percentage']
+  amount_value integer [not null, note: 'IDR amount when fixed, basis points (1000 = 10%) when percentage, or optional default IDR (0 = open) when variable']
+  is_active boolean [not null, default: true]
+  is_default_applied boolean [not null, default: true, note: 'Automatically applied to new draft orders']
+  sort_order integer [not null, default: 0]
+
+  ~timestamps
+
+  indexes {
+    (store_id, name) [unique]
+  }
+
+  Note: 'Optional additional pricing rules configured under More > Additional Charges'
+}
+
+// ==========================================
+// Menu & Variants Catalog
+// ==========================================
+
+Table categories [headercolor: #0F766E] {
+  id integer [pk, increment]
+  store_id integer [not null, ref: > stores.id]
+  name varchar [not null, note: 'e.g. Coffee, Tea, Bakery']
+  sort_order integer [not null, default: 0]
+
+  ~timestamps
+
+  indexes {
+    (store_id, name) [unique]
+  }
+
+  Note: 'Menu filter categories shown on Sales and Edit Menu screens'
+}
+
+Table menus [headercolor: #0F766E] {
+  id integer [pk, increment]
+  store_id integer [not null, ref: > stores.id]
+  category_id integer [null]
+  name varchar [not null]
+  price_idr integer [not null, note: 'Base price in IDR (no decimal cents)']
+  image_uri text [null, note: 'Local file URI or asset path for product image']
+  is_active boolean [not null, default: true, note: 'Controls visibility on the Sales screen']
+
+  ~timestamps
+
+  indexes {
+    (store_id, is_active) [name: 'idx_menus_store_active']
+    category_id [name: 'idx_menus_category']
+  }
+
+  Note: 'Menu items managed in Edit Menu and ordered in Sales'
+}
+
+Table variant_groups [headercolor: #0F766E] {
+  id integer [pk, increment]
+  store_id integer [not null, ref: > stores.id]
+  name varchar [not null, note: 'e.g. Cup Size, Milk Option, Sugar Level']
+  is_required boolean [not null, default: false]
+  allow_multiple boolean [not null, default: false]
+  min_select integer [not null, default: 0]
+  max_select integer [null, note: 'null means unlimited']
+
+  ~timestamps
+
+  indexes {
+    (store_id, name) [unique]
+  }
+
+  Note: 'Reusable variant groups that can be attached to any menu'
+}
+
+Table variant_options [headercolor: #0F766E] {
+  id integer [pk, increment]
+  variant_group_id integer [not null]
+  name varchar [not null, note: 'e.g. Regular, Large, Oat Milk']
+  additional_price_idr integer [not null, default: 0, note: 'Extra charge in IDR (0 for no extra cost)']
+  sort_order integer [not null, default: 0]
+
+  ~timestamps
+
+  indexes {
+    variant_group_id [name: 'idx_variant_options_group']
+  }
+
+  Note: 'Individual selectable options within a variant group'
+}
+
+Table menu_variant_groups [headercolor: #0F766E] {
+  menu_id integer [not null]
+  variant_group_id integer [not null]
+
+  indexes {
+    (menu_id, variant_group_id) [pk]
+  }
+
+  Note: 'Junction table attaching variant groups to menu items'
+}
+
+// ==========================================
+// Sales, Orders & Payments
+// ==========================================
+
+Table orders [headercolor: #15803D] {
+  id integer [pk, increment]
+  store_id integer [not null, ref: > stores.id]
+  order_number varchar [not null, unique, note: 'Human-readable code e.g. #ORD-018']
+  type order_type [not null, default: 'dine_in']
+  customer_name varchar [null, note: 'Optional customer name for order callout']
+  note text [null, note: 'Optional order note e.g. Less ice, extra shot']
+  subtotal_idr integer [not null, default: 0]
+  discount_idr integer [not null, default: 0, note: 'Optional order discount in IDR']
+  tax_idr integer [not null, default: 0]
+  charges_idr integer [not null, default: 0, note: 'Sum of order_charges.computed_amount_idr (percentage charges computed from subtotal_idr rounded)']
+  total_idr integer [not null, default: 0, note: 'max(0, subtotal_idr - discount_idr) + tax_idr + charges_idr']
+  status order_status [not null, default: 'draft']
+
+  ~timestamps
+
+  indexes {
+    (store_id, status, created_at) [name: 'idx_orders_store_status_date']
+    customer_name [name: 'idx_orders_customer']
+  }
+
+  Note: 'Customer orders created from Sales and reviewed in Order Detail & Orders'
+}
+
+Table order_items [headercolor: #15803D] {
+  id integer [pk, increment]
+  order_id integer [not null]
+  menu_id integer [null, note: 'Nullable; set to null if menu is deleted after sale']
+  menu_name_snapshot varchar [not null, note: 'Copied from active menu when order is finalized']
+  variant_summary text [null, note: 'Human-readable snapshot e.g. Regular • Whole Milk']
+  variant_signature varchar [not null, default: '', note: 'Sorted option IDs for grouping identical cart items']
+  note text [null, note: 'Optional per-item note e.g. Less ice, extra hot']
+  unit_price_idr integer [not null, note: 'Base menu price + selected variants per unit in IDR']
+  quantity integer [not null, default: 1]
+  line_total_idr integer [not null, note: 'unit_price_idr * quantity']
+
+  indexes {
+    order_id [name: 'idx_order_items_order']
+    menu_id [name: 'idx_order_items_menu']
+    (order_id, menu_id, variant_signature) [unique, name: 'idx_order_items_cart_key']
+  }
+
+  Note: 'Line items with immutable snapshots so deleting menus never affects past orders'
+}
+
+Table order_item_variants [headercolor: #15803D] {
+  id integer [pk, increment]
+  order_item_id integer [not null]
+  variant_option_id integer [null, note: 'Nullable; set to null if variant option is deleted']
+  group_name_snapshot varchar [not null]
+  option_name_snapshot varchar [not null]
+  additional_price_idr integer [not null, default: 0]
+
+  indexes {
+    order_item_id [name: 'idx_order_item_variants_item']
+  }
+
+  Note: 'Selected variant options snapshot for each order line item'
+}
+
+Table payments [headercolor: #15803D] {
+  id integer [pk, increment]
+  order_id integer [not null, unique]
+  method payment_method [not null, default: 'cash']
+  amount_due_idr integer [not null]
+  cash_received_idr integer [null, note: 'Populated when method = cash']
+  change_due_idr integer [null, note: 'cash_received_idr - amount_due_idr']
+  paid_at timestamp [not null, default: `now()`]
+
+  Note: 'Payment record for a completed order (Payment screen)'
+}
+
+Table order_charges [headercolor: #15803D] {
+  id integer [pk, increment]
+  order_id integer [not null]
+  charge_id integer [null, note: 'Nullable; set to null if additional charge rule is deleted']
+  name_snapshot varchar [not null, note: 'Copied from additional_charges.name']
+  charge_type_snapshot charge_type [not null]
+  amount_value_snapshot integer [not null, note: 'Fixed/variable IDR amount or basis points at order time']
+  computed_amount_idr integer [not null, note: 'Calculated IDR amount for this order']
+
+  indexes {
+    order_id [name: 'idx_order_charges_order']
+    (order_id, charge_id) [unique, name: 'idx_order_charges_order_rule']
+  }
+
+  Note: 'Applied additional charges with immutable snapshots per order'
+}
+
+// ==========================================
+// Relationships & Delete Policies
+// ==========================================
+
+Ref: menus.category_id > categories.id [delete: set null]
+Ref: variant_options.variant_group_id > variant_groups.id [delete: cascade]
+Ref: menu_variant_groups.menu_id > menus.id [delete: cascade]
+Ref: menu_variant_groups.variant_group_id > variant_groups.id [delete: cascade]
+
+Ref: order_items.order_id > orders.id [delete: cascade]
+Ref: order_items.menu_id > menus.id [delete: set null]
+Ref: order_item_variants.order_item_id > order_items.id [delete: cascade]
+Ref: order_item_variants.variant_option_id > variant_options.id [delete: set null]
+Ref: order_charges.order_id > orders.id [delete: cascade]
+Ref: order_charges.charge_id > additional_charges.id [delete: set null]
+Ref: payments.order_id - orders.id [delete: cascade]
+
+// ==========================================
+// Table Groups (for ERD visualization)
+// ==========================================
+
+TableGroup store_config [color: #006A60] {
+  stores
+  additional_charges
+}
+
+TableGroup catalog [color: #0F766E] {
+  categories
+  menus
+  variant_groups
+  variant_options
+  menu_variant_groups
+}
+
+TableGroup sales_orders [color: #15803D] {
+  orders
+  order_items
+  order_item_variants
+  order_charges
+  payments
+}
